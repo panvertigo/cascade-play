@@ -2,73 +2,163 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cascade">
+<meta name="theme-color" content="#140f17">
 <title>Cascade: Infection prototype</title>
 <style>
-  body { margin: 0; background: #18121a; color: #f1e6ec; font-family: Inter, system-ui, -apple-system, sans-serif; }
-  .board { display: flex; justify-content: center; padding: 8px 8px 0; box-sizing: border-box; }
-  #board { width: min(100%, calc(100vh - 16px)); aspect-ratio: 1 / 1; display: block; border-radius: 8px; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
-  .ctl { max-width: 760px; margin: 0 auto; padding: 10px 12px 24px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
-  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .chip { min-height: 38px; padding: 0 12px; border: 1px solid #4a3c4a; border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 500; line-height: 1; background: transparent; color: #f1e6ec; cursor: pointer; }
-  .chip[aria-pressed="true"] { background: #f1e6ec; color: #18121a; }
-  .lbl { font-family: inherit; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; color: #9a8894; margin-right: 2px; }
-  .tabs { display: flex; gap: 4px; margin-left: auto; }
-  #panel { width: 100%; height: 240px; display: block; touch-action: none; cursor: pointer; outline: none; }
-  button:focus-visible { outline: 2px solid #cfff3c; outline-offset: 2px; }
+/* Look borrowed from Paper Snail Surf: quiet pills, one blurred settings card, big number bottom left. */
+html,body{margin:0;height:100%;overflow:hidden;background:#140f17;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;font-family:-apple-system,system-ui,sans-serif;color:#fff}
+:root{--t:calc(env(safe-area-inset-top) + 8px);--b:calc(env(safe-area-inset-bottom) + 12px);--l:calc(env(safe-area-inset-left) + 14px);--r:calc(env(safe-area-inset-right) + 14px)}
+#board{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.hud{position:fixed;pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000a;transition:opacity .25s}
+#name{left:var(--l);top:var(--t);line-height:40px;font-size:13px;opacity:.8}
+#timer{left:50%;top:var(--t);line-height:40px;transform:translateX(-50%);font-size:20px;font-weight:600}
+#cov{left:var(--l);bottom:var(--b);font-size:34px;font-weight:700;line-height:1.15}
+#cov small{font-size:13px;opacity:.7;font-weight:500}
+#bar{left:var(--l);bottom:calc(var(--b) + 46px);width:92px;height:8px;border-radius:4px;background:#ffffff22;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:#7be495;transform-origin:left;transform:scaleX(0)}
+.pill{-webkit-appearance:none;appearance:none;position:fixed;margin:0;height:27px;padding:0 11px;font:inherit;font-size:12px;line-height:25px;color:#fff;opacity:.85;text-shadow:0 1px 4px #000a;background:#0000002e;border:1px solid #ffffff2e;border-radius:999px;cursor:pointer}
+.pill::before{content:'';position:absolute;inset:-9px -6px}
+#gear{right:var(--r);top:calc(var(--t) + 7px)}
+#again{right:var(--r);bottom:var(--b)}
+#uibtn{position:fixed;left:env(safe-area-inset-left);top:50%;width:30px;height:84px;margin-top:-42px;padding:0;border:0;background:none;touch-action:none;cursor:pointer}
+#uibtn i{position:absolute;left:8px;top:12px;width:5px;height:60px;border-radius:3px;background:#ffffff4d;box-shadow:0 1px 3px #0006;opacity:.35;transition:opacity .5s}
+body.bare .hud,body.bare .pill{opacity:0;pointer-events:none}
+body.bare #uibtn i{opacity:.12}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:15px;line-height:1.5;background:#1b1740d9;border:1px solid #ffffff2e;padding:14px 22px;border-radius:14px;pointer-events:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#msg b{font-size:22px;color:#ffd6ec}
+#msg small{opacity:.7}
+[hidden]{display:none!important}
+#settings{position:fixed;right:var(--r);top:calc(var(--t) + 42px);width:min(272px,calc(100vw - 52px));padding:4px 12px 12px;box-sizing:border-box;background:#1b1740d9;border:1px solid #ffffff2e;border-radius:14px;box-shadow:0 6px 24px #0007;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;max-height:calc(100vh - 86px);max-height:calc(100dvh - 86px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;font-variant-numeric:tabular-nums}
+#settings{scrollbar-width:none}
+#settings::-webkit-scrollbar{display:none}
+#settings h6{margin:13px 0 4px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ffd6ec;opacity:.75}
+#settings h6:first-child{margin-top:8px}
+#settings .sl,#settings .tg{display:flex;justify-content:space-between;align-items:center;margin:7px 0 1px;opacity:.94}
+#settings .tg{margin:7px 0}
+#settings .sl b{font-weight:600;color:#ffd98a}
+#settings .nm{background:none;border:0;padding:3px 0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+#settings .nm::after{content:'?';margin-left:6px;font-size:10px;opacity:.45}
+#settings p{margin:0 0 6px;font-size:12px;line-height:1.35;color:#ffd6ec;opacity:.85}
+#settings .row{display:flex;flex:none;padding:2px;border-radius:999px;background:#ffffff1a;border:1px solid #ffffff22}
+#settings .row button{min-width:38px;padding:5px 10px;border:0;border-radius:999px;background:none;color:#fffc;font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+#settings .row button[aria-pressed=true]{background:#ffd6ec;color:#1b1740}
+#settings select{width:100%;padding:8px 28px 8px 12px;border-radius:999px;color:#fff;border:1px solid #ffffff22;font:inherit;font-size:16px;-webkit-appearance:none;appearance:none;background:#ffffff1a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23ffd6ec' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center}
+#settings select option{color:#000}
+#settings summary{cursor:pointer;margin:13px 0 2px;color:#ffd6ec;opacity:.7;font-size:12px}
+#settings input[type=range]{width:100%;height:24px;margin:0;background:none;-webkit-appearance:none;appearance:none}
+#settings input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:#ffffff33}
+#settings input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#ffd6ec;border:2px solid #1b1740;box-shadow:0 1px 4px #0008}
+#settings input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:#ffffff33}
+#settings input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#ffd6ec;border:2px solid #1b1740}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
 </style>
 </head>
 <body>
-<div class="board"><canvas id="board" width="720" height="720" role="img" aria-label="Infection sheet. Tap to send waves; pull and release to burn."></canvas></div>
-<div class="ctl">
-  <div class="row">
-    <button class="chip" data-k="reset">New sheet</button>
-    <button class="chip" data-k="togMap" id="mapBtn">Map</button>
-    <div class="tabs" role="tablist" aria-label="Test options" id="tabs"></div>
-  </div>
-  <div class="row" id="maps"></div>
-  <div id="secR" style="display:flex;flex-direction:column;gap:8px">
-    <div class="row" id="rules"><span class="lbl">Rules</span></div>
-    <div class="row" id="resists"><span class="lbl">Resists</span></div>
-  </div>
-  <div id="secT"><canvas id="panel" tabindex="0" role="group" aria-label="Sliders. Use arrow keys to adjust."></canvas></div>
-  <div class="row" id="secL"><span class="lbl">Effects</span></div>
-</div>
+<canvas id="board" role="img" aria-label="Game field. Tap to send ripples; pull and release to blast."></canvas>
+<div class="hud" id="name"></div>
+<div class="hud" id="timer">0:00</div>
+<div class="hud" id="bar"><i></i></div>
+<div class="hud" id="cov"></div>
+<button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
+<button class="pill" id="again">New game</button>
+<button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
+<div id="settings" hidden></div>
+<div id="msg" role="status" hidden></div>
 <script>
-// Tiny host for the engine. The engine was written for the claude.ai design-canvas runtime
-// ("DCLogic" components with {{}} templates). This shim gives it what it needs: forceUpdate,
-// props, and refs via renderVals().setCanvas / setPanel.
+// Tiny host for the engine, which was written for the claude.ai design-canvas runtime ("DCLogic" components).
 class DCLogic { constructor() { this.props = {}; } forceUpdate() { if (window.__sync) window.__sync(); } }
 </script>
 <script src="src/engine.js"></script>
 <script>
-const game = new Component();
-let rv = game.renderVals();
-const GROUPS = [
-  { el: 'tabs', pre: 't', names: ['Rules', 'Tuning', 'Look'] },
-  { el: 'maps', pre: 'l', names: ['Rings', 'Sunflower', 'Twin', 'Petals', 'Hex'] },
-  { el: 'rules', pre: 'i', names: ['Resistance', 'Colors', 'Spores', 'Counter-pulse', 'Splitting', 'Spin', 'Enclose', 'Map lines', 'Flinch', 'Sprout'] },
-  { el: 'resists', pre: 'r', names: ['Taps', 'Pulls', 'Crossings', 'Conduction'] },
-  { el: 'secL', pre: 'f', names: ['Burn flash', 'Hole light', 'Charge color', 'Crossing trails', 'Wave line', 'Death flash', 'Blob outline', 'Streaks'] },
+const $ = (id) => document.getElementById(id), shape = () => innerWidth / Math.max(1, innerHeight);
+const game = new Component(); game.asp = shape(); game.noHud = true;
+const rv = game.renderVals();
+// Every option: [group, kind, key, name, what it does]. Kinds: i = rule, f = look, r = resists, s = slider (by engine label).
+const OPTS = [
+  ['Moves', 'i', 'move', 'Distinct moves', 'Tap freezes, two ripples make a wall, pull blasts. Off: the old game, where everything charges and burns.'],
+  ['Moves', 's', 'Freeze lasts', 'Freeze lasts', 'How long frozen plant stays frozen.'],
+  ['Moves', 's', 'Ripen peak', 'Ripen peak', 'How far through the freeze it is at its most explosive.'],
+  ['Moves', 's', 'Tap rest', 'Tap rest', 'Rest this long and the next tap is full strength. Keep a steady beat and taps stack.'],
+  ['Moves', 's', 'Wall lasts', 'Wall lasts', 'How long a wall stands.'],
+  ['Moves', 's', 'Conduction', 'Line current', 'How far a tap runs along the lines.'],
+  ['Moves', 's', 'Burn size', 'Blast size', 'How far each explosion reaches.'],
+  ['Moves', 's', 'Wave speed', 'Wave speed', 'How fast ripples move.'],
+  ['Plant', 's', 'Spread speed', 'Spread speed', 'How fast the plant grows. The main difficulty knob.'],
+  ['Plant', 's', 'Scar lasts', 'Scar lasts', 'After a dot burns, how long plant can\'t regrow there.'],
+  ['Plant', 'i', 'hurt', 'Flinch', 'Hurt plant recoils, wilts and crawls away.'],
+  ['Plant', 'i', 'grow', 'Sprout', 'Hit it and a small shoot grows somewhere else.'],
+  ['Plant', 'i', 'frag', 'Splitting', 'Small cut-off pieces wither and die.'],
+  ['Plant', 'i', 'enc', 'Enclose', 'Seal plant into a small pocket and it dies.'],
+  ['Field', 's', 'Dot density', 'Dot density', 'More, smaller dots. Starts a new game.'],
+  ['Field', 's', 'Regrow', 'Regrow', 'How fast burned dots come back.'],
+  ['Field', 'i', 'line', 'Map lines', 'Current and plant follow the map\'s own lines. Rings always does.'],
+  ['Field', 'i', 'spin', 'Spin', 'Rings turn at different speeds. Rings map only.'],
+  ['Look', 'f', 'die', 'Death flash', 'Blue flash when plant dies.'],
+  ['Look', 'f', 'zap', 'Streaks', 'Blue-purple bolts through the plant on some kills.'],
+  ['Look', 'f', 'rim', 'Plant outline', 'The old neon edge.'],
+  ['Look', 'f', 'trail', 'Crossing trails', 'Faint dots where ripples cross.'],
+  ['Look', 'f', 'wave', 'Wave line', 'Draws each ripple as a thin line.'],
+  ['Look', 'f', 'light', 'Hole light', 'Glow through burned holes.'],
+  ['Old rules', 's', 'Prime lasts', 'Prime lasts', 'Old game only: how long dots hold a charge.'],
+  ['Old rules', 'f', 'charge', 'Charge color', 'Old game only: tints charged dots.'],
+  ['Old rules', 'f', 'burn', 'Burn flash', 'Old game only: the orange burn.'],
+  ['Old rules', 'i', 'res', 'Resistance', 'Old game only: survivors toughen against the move that hit them.'],
+  ['Old rules', 'i', 'col', 'Resist colors', 'Old game only: shows what it resists.'],
+  ['Old rules', 'i', 'cp', 'Counter-pulse', 'Old game only: kills send out a ring that drains charge.'],
+  ['Old rules', 'i', 'spore', 'Spores', 'Big kills scatter seeds that start new plants.'],
+  ['Old rules', 'r', 0, 'Resists taps', 'Which moves resistance can learn.'],
+  ['Old rules', 'r', 1, 'Resists pulls', 'Which moves resistance can learn.'],
+  ['Old rules', 'r', 2, 'Resists crossings', 'Which moves resistance can learn.'],
+  ['Old rules', 'r', 3, 'Resists current', 'Which moves resistance can learn.'],
 ];
-for (const G of GROUPS) G.names.forEach((n, i) => {
-  const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.dataset.k = G.pre + i; b.dataset.p = G.pre + 'p' + i;
-  document.getElementById(G.el).appendChild(b);
-});
-document.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => { const fn = rv[b.dataset.k]; if (fn) fn(); window.__sync(); }));
-window.__sync = () => {
-  rv = game.renderVals();
-  document.querySelectorAll('[data-p]').forEach((b) => b.setAttribute('aria-pressed', rv[b.dataset.p] || 'false'));
-  document.getElementById('mapBtn').textContent = 'Map: ' + rv.mapName + ' ▾';
-  document.getElementById('maps').style.display = rv.mapShow;
-  document.getElementById('secR').style.display = rv.secR;
-  document.getElementById('secT').style.display = rv.secT;
-  document.getElementById('secL').style.display = rv.secL;
-  game.slDirty = true;
+const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const menu = $('settings'), refresh = [];
+menu.append(el('h6', { textContent: 'Map' }));
+const maps = el('select', { onchange: () => { game.setL[maps.selectedIndex](); } }, ...game.MAPN.map((n) => el('option', { textContent: n }))); maps.setAttribute('aria-label', 'Map'); menu.append(maps);
+refresh.push(() => { maps.selectedIndex = Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings')); });
+let group = '', box = menu;
+for (const [g, kind, key, name, info] of OPTS) {
+  if (g !== group) { group = g; if (g === 'Old rules') { box = el('details', {}, el('summary', { textContent: 'More' })); menu.append(box); } else box.append(el('h6', { textContent: g })); }
+  const hint = el('p', { textContent: info, hidden: true }), label = el('button', { className: 'nm', textContent: name, onclick: () => { hint.hidden = !hint.hidden; } });
+  if (kind === 's') {
+    const S = game.SL.find((q) => q.label === key), val = el('b'), inp = el('input', { type: 'range', min: S.min, max: S.max, step: S.step }); inp.setAttribute('aria-label', name);
+    const show = () => { inp.value = S.get(); val.textContent = S.fmt(+S.get().toFixed(2)); };
+    // density rebuilds the field, so only apply it on release
+    inp.oninput = () => { if (key === 'Dot density') val.textContent = S.fmt(+inp.value); else { S.set(+inp.value); show(); } }; inp.onchange = () => { S.set(+inp.value); show(); };
+    refresh.push(show); box.append(el('div', { className: 'sl' }, label, val), hint, inp);
+  } else {
+    const get = () => !!(kind === 'i' ? game.INF[key] : kind === 'f' ? game.FX[key] : game.RT[key]), flip = kind === 'i' ? game.setI[game.INFK.indexOf(key)] : kind === 'f' ? game.setFX[game.FXK.indexOf(key)] : game.setR[key];
+    const on = el('button', { textContent: 'on', onclick: () => { if (!get()) flip(); } }), off = el('button', { textContent: 'off', onclick: () => { if (get()) flip(); } });
+    refresh.push(() => { on.setAttribute('aria-pressed', get()); off.setAttribute('aria-pressed', !get()); });
+    on.setAttribute('aria-label', name + ' on'); off.setAttribute('aria-label', name + ' off');
+    box.append(el('div', { className: 'tg' }, label, el('div', { className: 'row' }, on, off)), hint);
+  }
+}
+window.__sync = () => refresh.forEach((f) => f());
+const openMenu = (o) => { menu.hidden = !o; $('gear').setAttribute('aria-expanded', o); };
+$('gear').onclick = () => openMenu(menu.hidden);
+$('again').onclick = () => { openMenu(false); rv.reset(); };
+$('uibtn').onclick = () => { openMenu(false); document.body.classList.toggle('bare'); };
+addEventListener('keydown', (e) => { if (e.key === 'Escape') openMenu(false); });
+// a tap outside the open menu only closes it
+addEventListener('pointerdown', (e) => { if (!menu.hidden && e.target === $('board')) { openMenu(false); e.stopPropagation(); e.preventDefault(); } }, true);
+// turning the phone changes the field; small changes (browser bars sliding) don't restart the game
+addEventListener('resize', () => { const a = shape(); if (Math.abs(Math.log(a / game.asp)) > 0.25) { game.asp = a; game.build(); rv.reset(); } });
+const clock = (f) => { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const hud = () => {
+  const end = Math.max(game.done, game.lost), cov = game.infN / Math.max(1, game.onN), t = game.tStart < 0 ? 0 : (end >= 0 ? end : game.frame) - game.tStart;
+  $('name').textContent = game.MAPN[Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings'))] + ' · ' + game.taps + (game.taps === 1 ? ' move' : ' moves');
+  $('timer').textContent = clock(t);
+  $('cov').innerHTML = Math.round(cov * 100) + ' <small>% green</small>';
+  const b = $('bar').firstChild; b.style.transform = 'scaleX(' + Math.min(1, cov / game.LOSE) + ')'; b.style.background = cov > game.LOSE * 0.75 ? '#ff8a8a' : '#7be495';
+  const m = $('msg'), show = end >= 0 && game.frame - end > 80; if (show && m.hidden) m.innerHTML = '<b>' + (game.done >= 0 ? 'Cured' : 'Overgrown') + '</b><br>' + clock(t) + ' · ' + game.taps + ' moves<br><small>Tap to go again</small>'; m.hidden = !show;
 };
-rv.setCanvas(document.getElementById('board'));
-rv.setPanel(document.getElementById('panel'));
-window.__sync();
+rv.setCanvas($('board')); window.__sync(); hud(); setInterval(hud, 100);
 game.componentDidMount();
 window.game = game; // handy in the console
 </script>

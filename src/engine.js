@@ -4,7 +4,7 @@ class Component extends DCLogic {
     this._ok = true;
     this.frame = 0; this.reduced = false; this.G = 40;
     this.CUV = 0.0058; this.W_CREST = 0.02;
-    this.PRIME_S = 1.5; this.PEAK = 0.8; this.WS = 1; if (this.COND === undefined) this.COND = 0.3; if (this.BRM === undefined) this.BRM = 0.5; this.SCAR = 720; if (this.noDebris === undefined) this.noDebris = true; if (this.noSparkGlow === undefined) this.noSparkGlow = true; this.DENS = this.DENS || 2; this.aid = this.aid || { trail: true }; this.obsOn = this.obsOn || { mirror: true, beacon: true, pool: true }; this.GOAL = 0.45; this.RESPAWN = 60; this.HEAL = 0.0009; this.MAXPULL = 0.55; this.CH_DECAY = 0.0025; this.CH_GAIN = 0.3; this.WGAIN = 0.04; this.HDMG = 0.35; this.HEATB = 0.5; this.FUELDECAY = 0.65; this.SKB = 0.5; this.CMB = 0.25; this.SKF = 0.05; this.FEED = 0.15; this.PAUSE = 10; this.PRIME_MIN = 0.28; this.SINGE = 0.1; this.SPARKD = 0.4;
+    this.PRIME_S = 1.5; this.PEAK = 0.7; this.WS = 0.4; if (this.COND === undefined) this.COND = 0.3; if (this.BRM === undefined) this.BRM = 0.5; this.SCAR = 720; this.FRZ = 180; this.WALL = 360; this.CHIP = 0.24; this.REACH = 0.5; this.BITE = 2.2; this.WCAP = 85; if (this.noDebris === undefined) this.noDebris = true; if (this.noSparkGlow === undefined) this.noSparkGlow = true; this.DENS = this.DENS || 2.5; this.REST = 60; this.aid = this.aid || { trail: true }; this.obsOn = this.obsOn || { mirror: true, beacon: true, pool: true }; this.GOAL = 0.45; this.RESPAWN = 60; this.HEAL = 0.0009; this.MAXPULL = 0.55; this.CH_DECAY = 0.0025; this.CH_GAIN = 0.3; this.WGAIN = 0.04; this.HDMG = 0.35; this.HEATB = 0.5; this.FUELDECAY = 0.65; this.SKB = 0.5; this.CMB = 0.25; this.SKF = 0.05; this.FEED = 0.15; this.PAUSE = 10; this.PRIME_MIN = 0.28; this.SINGE = 0.1; this.SPARKD = 0.4;
     this.variant = 9; const BASE = { rotate: 1, regrow: 1, stones: 1 }, A = (o) => Object.assign({}, BASE, o);
     this.VARS = [BASE, {}, {}, {}, A({ turing: 1 }), A({ ratio: 1 }), A({ pulse: 1 }), A({ sunflower: 1 }), A({ tendrils: 1 }), A({ turing: 1, sunflower: 1, tendrils: 1 })];
     this.VNOTE = ['Rings turn at their own speeds, three walls block fire except at their gaps, and empty patches go green and grow back.', 'The inner rings turn at different speeds, a few very fast. Webs shear apart, so a primed line only lines up for a moment.', 'Empty regions slowly glow green, then grow back on their own. Big clears have to be finished fast.', 'Turning rings and regrowth, plus three blank walls, each 70% of a ring. Fire only gets through the gaps, so wait for them to line up.', 'Holes heal as creeping spots and stripes, grown by reaction-diffusion from the living edges.', 'Rings spin at 1, 2, 3 and 5 times a base speed. The wall gaps line up on a beat (first at 6 seconds, then every 16). They glow gold when aligned.', 'Dots pulse like a heartbeat and slowly fall into step. Pulsing regions resist fire. Any wave scrambles the rhythm, so break it, then burn.', 'Big holes sprout a seed that regrows the dots in a sunflower spiral, one at a golden angle (137.5°) after another.', 'Green tendrils creep from the living edge into holes, regrowing dots as they go. Burn the dot a tendril grows from, or cross it with a pulled wave, to kill the whole branch.', 'Turing edges, sunflower seeds and tendrils all heal at once. Where they overlap, healing stacks and those patches glow brighter and close fast.'];
@@ -28,7 +28,10 @@ class Component extends DCLogic {
       { label: 'Burn size', min: 0.3, max: 1.5, step: 0.1, get: () => this.BRM, set: (v) => { this.BRM = v; }, fmt: (v) => v.toFixed(1) + '×' },
       { label: 'Conduction', min: 0, max: 2, step: 0.1, get: () => this.COND, set: (v) => { this.COND = v; }, fmt: (v) => (v === 0 ? 'Off' : v.toFixed(1) + '×') },
       { label: 'Wave speed', min: 0.25, max: 1.5, step: 0.05, get: () => this.WS, set: (v) => { this.WS = v; }, fmt: (v) => v.toFixed(2) + '×' },
-      { label: 'Dot density', min: 1, max: 3, step: 0.25, get: () => this.DENS, set: (v) => { if (v !== this.DENS) { this.DENS = v; this.demo = null; this.build(); this.newSheet(); } }, fmt: (v) => v.toFixed(2) + '×' },
+      { label: 'Dot density', min: 1, max: 5, step: 0.25, get: () => this.DENS, set: (v) => { if (v !== this.DENS) { this.DENS = v; this.demo = null; this.build(); this.newSheet(); } }, fmt: (v) => v.toFixed(2) + '×' },
+      { label: 'Freeze lasts', min: 1, max: 6, step: 0.25, get: () => this.FRZ / 60, set: (v) => { this.FRZ = Math.round(v * 60); }, fmt: (v) => v + ' s' },
+      { label: 'Wall lasts', min: 1, max: 12, step: 0.5, get: () => this.WALL / 60, set: (v) => { this.WALL = Math.round(v * 60); }, fmt: (v) => v + ' s' },
+      { label: 'Tap rest', min: 0.25, max: 2, step: 0.25, get: () => this.REST / 60, set: (v) => { this.REST = Math.round(v * 60); }, fmt: (v) => v + ' s' },
       { label: 'Prime lasts', min: 0.25, max: 6, step: 0.25, get: () => this.PRIME_S, set: (v) => { this.PRIME_S = v; }, fmt: (v) => v + ' s' },
       { label: 'Ripen peak', min: 0, max: 0.8, step: 0.1, get: () => this.PEAK, set: (v) => { this.PEAK = v; }, fmt: (v) => (v === 0 ? 'Instant' : Math.round(v * 100) + '%') },
     ];
@@ -56,7 +59,7 @@ class Component extends DCLogic {
     this.LAYOUTS = ['rings', 'sunflower', 'twin', 'petals', 'hex'];
     this.setL = [0, 1, 2, 3, 4].map((i) => () => { this.layout = this.LAYOUTS[i]; this.mapOpen = false; this.demo = null; this.build(); this.newSheet(); this.forceUpdate(); });
     this.OBJS = ['clear', 'hearts', 'windows', 'blight', 'infection']; this.objI = this.objI === undefined ? 4 : this.objI;
-    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow']; this.FRAG_MIN = 10; this.CORE_AGE = 900;
+    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1, move: 1 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow', 'move']; this.FRAG_MIN = 10; this.CORE_AGE = 900;
     this.FX = { burn: 1, light: 0, charge: 1, trail: 1, wave: 0, die: 1, rim: 0, zap: 1 }; this.FXK = ['burn', 'light', 'charge', 'trail', 'wave', 'die', 'rim', 'zap'];
     this.setFX = this.FXK.map((key) => () => { this.FX[key] = this.FX[key] ? 0 : 1; if (key === 'trail') { this.aid = Object.assign({}, this.aid, { trail: !!this.FX.trail }); this.trailP = []; } this.forceUpdate(); });
     this.tab = 0; this.setTab = [0, 1, 2].map((i) => () => { this.tab = i; this.slDirty = true; this.forceUpdate(); });
@@ -70,9 +73,12 @@ class Component extends DCLogic {
     this.setV = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => () => { this.variant = i; this.demo = null; this.newSheet(); this.forceUpdate(); });
   }
   build() {
+    // asp = screen width / height. X0..X1, Y0..Y1 is the visible field; sz shrinks speeds and shapes to match.
+    const asp = this.asp || 1; this.X0 = asp < 1 ? (1 - asp) / 2 : 0; this.X1 = 1 - this.X0; this.Y0 = asp > 1 ? (1 - 1 / asp) / 2 : 0; this.Y1 = 1 - this.Y0;
+    this.sz = Math.sqrt(Math.min(asp, 1 / asp)); this.MAXPULL = 0.55 * Math.min(asp, 1 / asp); const X0 = this.X0, X1 = this.X1, Y0 = this.Y0, Y1 = this.Y1;
     const L = this.layout || 'rings', G = this.G, o = { u: [], v: [], a: [], rad: [], sz: [], ring: [] }, nx = [], pv = [];
     const szf = (u, v) => { const rad = Math.hypot(u - 0.5, v - 0.5), th = Math.atan2(v - 0.5, u - 0.5); return 0.6 + 0.8 * (0.5 + 0.5 * Math.cos(rad * 38 + th * 5)) * (0.5 + 0.5 * Math.cos(rad * 11 - th * 3)); };
-    const inB = (u, v) => u >= 0.006 && u <= 0.994 && v >= 0.006 && v <= 0.994;
+    const inB = (u, v) => u >= X0 + 0.006 && u <= X1 - 0.006 && v >= Y0 + 0.006 && v <= Y1 - 0.006;
     const occ = new Map(), key = (u, v) => Math.floor(u * 140) + ',' + Math.floor(v * 140);
     const clash = (u, v, md) => { const cu = Math.floor(u * 140), cv = Math.floor(v * 140); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = occ.get((cu + a) + ',' + (cv + b)); if (l) for (const q of l) if (Math.hypot(o.u[q] - u, o.v[q] - v) < md) return true; } return false; };
     const add = (u, v, a, ring) => { const k = o.u.length; o.u.push(u); o.v.push(v); o.a.push(a); o.rad.push(Math.hypot(u - 0.5, v - 0.5)); o.sz.push(szf(u, v)); o.ring.push(ring); nx.push(-1); pv.push(-1); const kk = key(u, v); if (!occ.has(kk)) occ.set(kk, []); occ.get(kk).push(k); return k; };
@@ -117,16 +123,16 @@ class Component extends DCLogic {
       } });
     } else if (L === 'petals') {
       // six petals, each a nest of loops, joined only through a small hub by their midribs
-      const gap = 0.042 / sD, sp = 0.014 / sD, HUB = 0.058, X0 = HUB + gap, T30 = Math.PI / 6, md = sp * 0.55;
-      const box = (th) => 0.488 / Math.max(Math.abs(Math.cos(th)), Math.abs(Math.sin(th)));
+      const gap = 0.042 / sD, sp = 0.014 / sD, HUB = 0.058, R0 = HUB + gap, T30 = Math.PI / 6, md = sp * 0.55;
+      const box = (th) => 1 / Math.max(Math.abs(Math.cos(th)) / (0.488 - X0), Math.abs(Math.sin(th)) / (0.488 - Y0));
       const tips = [];
       for (let m = 0; m < 6; m++) {
         const ax = (15 + 60 * m) * Math.PI / 180, half = (r) => Math.max(0.05, T30 - Math.asin(Math.min(0.9, gap * 0.5 / r)));
         let pts = []; const put = (r, d) => pts.push([Math.cos(ax + d) * r, Math.sin(ax + d) * r]);
         const cap = (d) => box(ax + d) * (1 - 0.1 * Math.pow(Math.abs(d) / T30, 3)), e0 = half(0.5);
-        for (let q = 0; q <= 60; q++) { const r = X0 + (cap(-e0) - X0) * q / 60; put(r, -half(r)); }
+        for (let q = 0; q <= 60; q++) { const r = R0 + (cap(-e0) - R0) * q / 60; put(r, -half(r)); }
         for (let q = 1; q < 60; q++) { const d = -e0 + 2 * e0 * q / 60; put(cap(d), d); }
-        for (let q = 60; q >= 0; q--) { const r = X0 + (cap(e0) - X0) * q / 60; put(r, half(r)); }
+        for (let q = 60; q >= 0; q--) { const r = R0 + (cap(e0) - R0) * q / 60; put(r, half(r)); }
         for (let it = 0; it < 60; it++) pts = pts.map((p, i) => { const A = pts[(i + pts.length - 1) % pts.length], B = pts[(i + 1) % pts.length]; return [(A[0] + 2 * p[0] + B[0]) / 4, (A[1] + 2 * p[1] + B[1]) / 4]; });
         tips.push(Math.max(...pts.filter((p) => Math.abs(this.wrapA(Math.atan2(p[1], p[0]) - ax)) < 0.04).map((p) => Math.hypot(p[0], p[1]))));
         let cx = 0, cy = 0, mr = 0; for (const p of pts) { cx += p[0] / pts.length; cy += p[1] / pts.length; } for (const p of pts) mr += Math.hypot(p[0] - cx, p[1] - cy) / pts.length;
@@ -244,7 +250,7 @@ class Component extends DCLogic {
     kind = kind || keys[Math.floor(Math.random() * keys.length)];
     this.moths.push({ kind: kind, cx: 0.25 + Math.random() * 0.5, cy: 0.25 + Math.random() * 0.5, ax: 0.12 + Math.random() * 0.14, ay: 0.12 + Math.random() * 0.14, fx: 0.003 + Math.random() * 0.003, fy: 0.0025 + Math.random() * 0.003, px: Math.random() * 6.3, py: Math.random() * 6.3, u: 0.5, v: 0.5, born: this.frame, mt: 0 });
   }
-  uv(e) { const r = this.cv.getBoundingClientRect(), z = this.zoom || 1; return [0.5 + ((e.clientX - r.left) / r.width - 0.5) / z, 0.5 + ((e.clientY - r.top) / r.height - 0.5) / z]; }
+  uv(e) { const r = this.cv.getBoundingClientRect(), z = this.zoom || 1, L = Math.max(r.width, r.height); return [0.5 + (e.clientX - r.left - r.width / 2) / L / z, 0.5 + (e.clientY - r.top - r.height / 2) / L / z]; }
   intactNear(u, v, rad) {
     const G = this.G, ci = Math.floor(u * G), cj = Math.floor(v * G), r = Math.ceil(rad * G);
     let tot = 0, alive = 0;
@@ -357,8 +363,14 @@ class Component extends DCLogic {
     const shot = { u: p.ax, v: p.ay, amp: Math.min(2.6, pw.A), hard: pw.len > 0.02 || pw.carry > 0, hot: pw.carry > 0, span: 0.55 - 0.25 * Math.min(1, pw.len / this.MAXPULL) };
     this.noise = Math.min(2, (this.noise || 0) + (shot.hard ? 0.3 : 0.2));
     if (pw.len > 0.02) { shot.dir = Math.atan2(-dy, -dx); this.snap = { ax: p.ax, ay: p.ay, dx: dx, dy: dy, t0: this.frame }; }
+    if (!shot.hard && this.moveOn()) {
+      // quick repeat taps are weak; a rested tap is full strength; tapping on a steady slow beat stacks up to 4
+      const gap = this.frame - this.lastTap, x = Math.min(1, gap / this.REST); this.lastTap = this.frame;
+      this.beat = gap < this.REST * 0.85 || gap > this.REST * 2.2 ? 0 : Math.min(4, this.beat + 1);
+      shot.pow = Math.max(0.12, x * x); shot.beat = this.beat;
+    }
     this.fire(shot);
-    this.flares.push({ u: p.ax, v: p.ay, t0: this.frame, kind: shot.hard ? 'launch' : 'tap', big: false });
+    this.flares.push({ u: p.ax, v: p.ay, t0: this.frame, kind: shot.hard ? 'launch' : 'tap', big: false, beat: shot.beat || 0, pow: shot.pow });
     if (pw.carry > 0) this.flares.push({ u: p.ax, v: p.ay, t0: this.frame, kind: 'pink', big: true });
     if (this.echo > 0) { this.echo--; const m = { u: 1 - shot.u, v: 1 - shot.v, amp: shot.amp, hard: shot.hard }; if (shot.dir !== undefined) m.dir = shot.dir + Math.PI; this.fire(m); }
     this.zv -= 0.006 + pw.pow * 0.014;
@@ -380,7 +392,7 @@ class Component extends DCLogic {
   }
   lifeOf(k) { return Math.max(6, (this.isT && this.isT[k] ? Math.max(3, this.PRIME_S) : this.PRIME_S) * 60); }
   prime(k, a, t0) {
-    if (a <= 0) return;
+    if (a <= 0 || this.moveOn()) return;
     if (this.inf && this.inf[k] && this.INF.res && this.RT[0]) { a *= 1 - this.ires[k * 4]; if (a <= 0) return; }
     const f = this.frame;
     if (this.pq[k] < 0.01 || f - this.pt[k] >= this.lifeOf(k)) { this.pq[k] = 0; this.pt[k] = t0 !== undefined ? t0 : f; }
@@ -417,7 +429,7 @@ class Component extends DCLogic {
     if (this.inf && this.inf[k]) this.infKill(k, this.killSrc === undefined ? 1 : this.killSrc, heat);
     this.st[k] = 1; this.tx[k] = f; this.hp[k] = 0; this.pr[k] = 0; this.pq[k] = 0; this.dead++; if (this.hk) this.hk[k] = 0;
     if (this.blightB) this.blightHit(P.u[k], P.v[k], 0.013 * (1 + heat));
-    if (nf < 0.12) return;
+    if (nf < 0.12 || this.moveOn()) return;
     const hot = !!this.hotCtx;
     if (P.lines && this.INF.line) {
       const from = this.lnCtx === undefined ? -1 : this.lnCtx; // a burn keeps its full heat along the line it came in on
@@ -439,8 +451,8 @@ class Component extends DCLogic {
     }
   }
   fire(s) {
-    const spd = this.CUV * Math.min(2.6, 0.75 + 0.35 * s.amp * s.amp) * this.WS;
-    const fr = { u: s.u, v: s.v, t0: this.frame, amp: s.amp, dir: s.dir, shock: !!s.shock, spd: spd, hard: !!s.hard, hot: !!s.hot, bcn: !!s.bcn, span: s.span || 0.55, tauMul: (s.tm || 1) / this.WS };
+    const spd = this.CUV * this.sz * Math.min(2.6, 0.75 + 0.35 * s.amp * s.amp) * this.WS;
+    const fr = { u: s.u, v: s.v, t0: this.frame, amp: s.amp, dir: s.dir, shock: !!s.shock, spd: spd, hard: !!s.hard, hot: !!s.hot, bcn: !!s.bcn, pow: s.pow, beat: s.beat, span: s.span || 0.55, tauMul: (s.tm || 1) / this.WS };
     this.fronts.push(fr);
     this.spawnReflections(fr);
     while (this.fronts.filter((q) => !q.refl && !q.bcn).length > 6) { const old = this.fronts.find((q) => !q.refl && !q.bcn); this.fronts = this.fronts.filter((q) => q !== old && q.par !== old); }
@@ -449,7 +461,7 @@ class Component extends DCLogic {
   makeReflections(fr) {
     const list = [];
     if (fr.shock || fr.refl) return list;
-    if (!this.noEdgeEcho) [['L', -fr.u, fr.v, 1], ['R', 2 - fr.u, fr.v, 1], ['T', fr.u, -fr.v, 0], ['B', fr.u, 2 - fr.v, 0]].forEach((e) => {
+    if (!this.noEdgeEcho) [['L', 2 * this.X0 - fr.u, fr.v, 1], ['R', 2 * this.X1 - fr.u, fr.v, 1], ['T', fr.u, 2 * this.Y0 - fr.v, 0], ['B', fr.u, 2 * this.Y1 - fr.v, 0]].forEach((e) => {
       const rf = { u: e[1], v: e[2], t0: fr.t0, amp: fr.amp * 0.4, spd: fr.spd, hard: fr.hard, hot: fr.hot, shock: false, refl: { edge: e[0] }, par: fr, tauMul: 0.55 * (fr.tauMul || 1), span: fr.span };
       if (fr.dir !== undefined) { const ex = Math.cos(fr.dir), ey = Math.sin(fr.dir); rf.dir = e[3] ? Math.atan2(ey, -ex) : Math.atan2(-ey, ex); }
       list.push(rf);
@@ -482,7 +494,8 @@ class Component extends DCLogic {
   inSpan(fr, x, y) {
     if (fr.dir !== undefined) { let a = Math.atan2(y - fr.v, x - fr.u) - fr.dir; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) >= (fr.span || 0.55)) return false; }
     if (!fr.refl) return true;
-    if (fr.refl.edge) return x >= 0 && x <= 1 && y >= 0 && y <= 1;
+    if (fr.refl.bar) { const B = fr.refl, h = (x - B.x) * B.nx + (y - B.y) * B.ny; if (h * B.sg >= 0) return false; return this.blocked(fr.par, x - 2 * h * B.nx, y - 2 * h * B.ny); }
+    if (fr.refl.edge) return x >= this.X0 && x <= this.X1 && y >= this.Y0 && y <= this.Y1;
     if (fr.refl.mir) {
       if (!this.obsOn.mirror) return false;
       const m = fr.refl.mir, ex = m.bx - m.ax, ey = m.by - m.ay, L = Math.hypot(ex, ey), nx0 = -ey / L, ny0 = ex / L, sd = (x - m.ax) * nx0 + (y - m.ay) * ny0;
@@ -520,6 +533,7 @@ class Component extends DCLogic {
           if (q[0] < 0 || q[0] > 1 || q[1] < 0 || q[1] > 1) return;
           if (!this.inSpan(A.fr, q[0], q[1]) || !this.inSpan(B.fr, q[0], q[1])) return;
           out.push({ u: q[0], v: q[1], s: Math.min(1.2, s), vis: sub === 0, hard: A.fr.hard || B.fr.hard, det: A.fr.hard && B.fr.hard });
+          if (!A.fr.refl && !B.fr.refl && !A.fr.shock && !B.fr.shock) { const o = out[out.length - 1], ax = (q[0] - A.fr.u) / ra - (q[0] - B.fr.u) / rb, ay = (q[1] - A.fr.v) / ra - (q[1] - B.fr.v) / rb, L = Math.hypot(ax, ay) || 1; o.prim = 1; o.nx = ax / L; o.ny = ay / L; } // normal of the trail the crossing draws
         });
       }
     }
@@ -552,7 +566,8 @@ class Component extends DCLogic {
       if (this.blightB) this.blightHit(s.u, s.v, 0.004 * s.s);
       this.mothsT.forEach((m) => { if (m.state === 'rest' && Math.hypot(m.x - s.u, m.y - s.v) < 0.03) { m.state = 'dead'; m.t = f; m.singe = 1.2; m.vx += (m.x - s.u) * 0.2; m.vy -= 0.002; } });
     });
-    this.sparks.forEach((s) => this.forDotsNear(s.u, s.v, 0.022, (k, d) => {
+    const mvOn = this.moveOn(); if (mvOn) this.stepMoves();
+    else this.sparks.forEach((s) => this.forDotsNear(s.u, s.v, 0.022, (k, d) => {
       if (this.st[k] !== 0 || this.P.stone[k] || P.damp[k]) return;
       this.lt[k] = this.frame;
       const fall = 1 - d / 0.027;
@@ -578,6 +593,7 @@ class Component extends DCLogic {
         this.forDotsNear(cx, cy, band, (k) => {
           if (seen[k] === stamp || this.st[k] !== 0 || P.stone[k] || P.damp[k]) return; seen[k] = stamp;
           const d = Math.hypot(P.u[k] - fr.u, P.v[k] - fr.v) - A.r, gg = Math.exp(-(d / 0.012) * (d / 0.012));
+          if (mvOn) { this.moveFront(A, k, d, gg); return; }
           if (this.mods && this.mods.pulse) this.ph[k] += (Math.random() - 0.5) * 6 * Math.min(1, s * gg * 2);
           if (this.COND > 0 && P.layout === 'rings' && s * gg > 0.12) { const rg = P.ring[k]; if (!fr.cr) fr.cr = new Set(); if (!fr.cr.has(rg)) { fr.cr.add(rg); const a0 = P.a[k] - (this.ringRot ? this.ringRot[rg] || 0 : 0), cs = s * this.COND; for (const dr of [1, -1]) this.condP.push({ ring: rg, a: a0, dir: dr, s: cs, hard: fr.hard, hot: fr.hot, trav: 0 }); } }
           if (this.COND > 0 && P.lines && this.INF.line && s * gg > 0.12) { if (!fr.cr) fr.cr = new Set(); for (let e = P.nl[k]; e < P.nl[k + 1]; e++) { const li = P.nlL[e]; if (fr.cr.has(li)) continue; fr.cr.add(li); if ((li + fr.t0) % P.lskip) continue; for (const dr of [1, -1]) this.condP.push({ ln: li, p: P.nlP[e], dir: dr, s: s * this.COND * P.lgain, hard: fr.hard, hot: fr.hot, trav: 0 }); } }
@@ -650,22 +666,23 @@ class Component extends DCLogic {
     for (const c of this.condP) {
       const l = P.lines[c.ln], m = l.ids.length, w = (this.CSPD || 0.013) / l.step, p0 = c.p;
       c.p += c.dir * w; c.trav += w; c.s *= this.CDEC || 0.985;
-      if (c.s < 0.035 || c.trav > m) continue;
+      if (c.s < 0.035 || c.trav > m || (c.fz && (c.dist += this.CSPD || 0.013) > c.far)) continue;
       const end = !l.closed && (c.p < 0 || c.p > m - 1);
       if (P.hop) {
         const lo = Math.ceil(Math.min(p0, c.p) + 1e-6), hi = Math.floor(Math.max(p0, c.p) + 1e-6);
         for (let i = lo; i <= hi; i++) {
           const k = this.lineAt(l, i); if (k < 0 || this.st[k] !== 0) continue; const deg = P.nl[k + 1] - P.nl[k]; if (deg < 2) continue;
           const hub = deg > 2 && !l.closed; if (hub ? f - (this.hubT || -99) < 24 : c.hop) continue; if (hub) this.hubT = f; // one split at a time, or the hub floods every petal
-          for (let e = P.nl[k]; e < P.nl[k + 1]; e++) { const li = P.nlL[e]; if (li === c.ln) continue; const i2 = P.nlP[e], dr = hub ? (i2 === 0 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1); born.push({ ln: li, p: i2, dir: dr, s: c.s * (hub ? 0.6 : 0.7), hard: c.hard, hot: c.hot, trav: 0, hop: 1 }); }
+          for (let e = P.nl[k]; e < P.nl[k + 1]; e++) { const li = P.nlL[e]; if (li === c.ln) continue; const i2 = P.nlP[e], dr = hub ? (i2 === 0 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1); born.push({ ln: li, p: i2, dir: dr, s: c.s * (hub ? 0.6 : 0.7), hard: c.hard, hot: c.hot, trav: 0, hop: 1, fz: c.fz, dist: c.dist, far: c.far, e: c.e, dm: c.dm }); }
           c.hop = 1; if (!hub) break;
         }
       }
       if (end) continue;
       this.lineUV(c);
       const r = 0.016 / l.step; let any = false;
-      for (let i = Math.ceil(c.p - r); i <= c.p + r; i++) {
-        const k = this.lineAt(l, i); if (k < 0 || this.st[k] !== 0) continue; any = true;
+      const i0 = Math.ceil(c.p - r), i1 = Math.floor(c.p + r);
+      for (let j = i0; j <= i1; j++) {
+        const i = c.dir > 0 ? j : i0 + i1 - j, k = this.lineAt(l, i); if (k < 0 || this.st[k] !== 0) continue; any = true; if (c.fz) { this.drill(c, k); continue; }
         if (c.hard) { if (this.pr[k] >= (this.LONE_TH || 0.95) * 0.8) { this.dmgSrc = 3; this.lnCtx = c.ln; this.damage(k, c.s * 1.2); this.dmgSrc = undefined; this.lnCtx = undefined; } else this.prime(k, 0.05 * c.s); }
         else { this.prime(k, 0.16 * c.s); this.lt[k] = f; }
       }
@@ -689,15 +706,16 @@ class Component extends DCLogic {
       c.a += c.dir * w; c.trav += w; c.s *= this.CDEC || 0.985;
       const wa = c.a + (this.ringRot ? this.ringRot[c.ring] || 0 : 0), u = 0.5 + Math.cos(wa) * rad, v = 0.5 + Math.sin(wa) * rad;
       c.u = u; c.v = v;
-      if (c.s < 0.035 || c.trav > 6.2832) continue;
-      c.off = u < 0.005 || u > 0.995 || v < 0.005 || v > 0.995;
+      if (c.s < 0.035 || c.trav > 6.2832 || (c.fz && (c.dist += this.CSPD || 0.013) > c.far)) continue;
+      c.off = u < this.X0 + 0.005 || u > this.X1 - 0.005 || v < this.Y0 + 0.005 || v > this.Y1 - 0.005;
       if (c.off) { out.push(c); continue; }
-      let any = false;
+      let any = false; const near = [];
       this.forDotsNear(u, v, 0.016, (k) => {
-        if (P.ring[k] !== c.ring || this.st[k] !== 0 || P.stone[k]) return; any = true;
+        if (P.ring[k] !== c.ring || this.st[k] !== 0 || P.stone[k]) return; any = true; if (c.fz) { near.push(k); return; }
         if (c.hard) { if (this.pr[k] >= (this.LONE_TH || 0.95) * 0.8) { this.dmgSrc = 3; this.damage(k, c.s * 1.2); this.dmgSrc = undefined; } else this.prime(k, 0.05 * c.s); }
         else { this.prime(k, 0.16 * c.s); this.lt[k] = f; }
       });
+      if (near.length) near.map((k) => [c.dir * this.wrapA(P.a[k] - wa), k]).sort((a, b) => a[0] - b[0]).forEach((q) => this.drill(c, q[1]));
       if (!any) continue;
       if (this.onCondHit) this.onCondHit(u, v, c.s, c.hard);
       out.push(c);
@@ -709,14 +727,15 @@ class Component extends DCLogic {
     const P = this.P, n = P.n;
     this.inf = new Uint8Array(n); this.ires = new Float32Array(n * 4); this.infT = new Int32Array(n); this.weak = new Uint8Array(n); this.comp = new Int32Array(n); this.capt = new Uint8Array(n); this.capQ = []; this.imm = new Int32Array(n); this.lib = new Int32Array(n); this.libS = 0; this.captures = 0; this.spores = []; this.cps = []; this.infN = 0; this.ikR = 0; this.hubT = -99; this.lastCP = -99; this.infPeak = 0; this.infStarted = false;
     this.hx = new Float32Array(n); this.hy = new Float32Array(n); this.hvx = new Float32Array(n); this.hvy = new Float32Array(n); this.dieT = new Int32Array(n).fill(-999);
-    this.debt = 0; this.hitD = 0; this.hitK = -1; this.zapK = -1; this.shoots = []; this.lastShoot = -99; this.zaps = []; this.lastZap = -99;
+    this.fz = new Int32Array(n); this.chill = new Float32Array(n); this.wallT = new Int32Array(n); this.wnx = new Float32Array(n); this.wny = new Float32Array(n); this.wallQ = []; this.shat = []; this.hitBy = new Int32Array(n); this.chipT = new Int32Array(n).fill(-99);
+    this.lastTap = -999; this.beat = 0; this.debt = 0; this.hitD = 0; this.hitK = -1; this.zapK = -1; this.shoots = []; this.lastShoot = -99; this.zaps = []; this.lastZap = -99;
     this.sore = new Float32Array(576); this.wS = new Float32Array(576); this.wList = []; this.soreMax = 0; this.rBank = 0; this.wcu = 0.5; this.wcv = 0.5;
     this.onS = new Uint8Array(n); this.onN = 0;
-    for (let k = 0; k < n; k++) if (!P.stone[k] && P.u[k] > 0.01 && P.u[k] < 0.99 && P.v[k] > 0.01 && P.v[k] < 0.99) { this.onS[k] = 1; this.onN++; }
+    for (let k = 0; k < n; k++) if (!P.stone[k] && P.u[k] > this.X0 + 0.01 && P.u[k] < this.X1 - 0.01 && P.v[k] > this.Y0 + 0.01 && P.v[k] < this.Y1 - 0.01) { this.onS[k] = 1; this.onN++; }
     if (this.obj !== 'infection') return;
-    const an = Math.random() * 6.2832, rr = 0.04 + Math.random() * 0.08, cu = 0.5 + Math.cos(an) * rr, cv = 0.5 + Math.sin(an) * rr;
+    const an = Math.random() * 6.2832, rr = (0.04 + Math.random() * 0.08) * this.sz, cu = 0.5 + Math.cos(an) * rr, cv = 0.5 + Math.sin(an) * rr;
     const sh = this.makeShape(this.SHAPE);
-    for (let k = 0; k < P.n; k++) if (this.onS[k] && sh(P.u[k] - cu, P.v[k] - cv)) this.infectDot(k, null);
+    for (let k = 0; k < P.n; k++) if (this.onS[k] && sh((P.u[k] - cu) / this.sz, (P.v[k] - cv) / this.sz)) this.infectDot(k, null);
     this.blob = { state: 'calm', t: this.frame + 300, dir: 0, cu: cu, cv: cv, rad: 0.1, dmg: new Float32Array(16), last: -999, surges: 0 };
     this.infStarted = true;
   }
@@ -731,7 +750,7 @@ class Component extends DCLogic {
       if (P.layout === 'rings') { P.a[k] = this.relaxTarget(k); P.u[k] = 0.5 + Math.cos(P.a[k]) * P.rad[k]; P.v[k] = 0.5 + Math.sin(P.a[k]) * P.rad[k]; }
       P.pu[k] = P.u[k]; P.pv[k] = P.v[k];
     }
-    this.inf[k] = 1; this.hp[k] = 1; this.pq[k] = 0; this.pr[k] = 0; this.infN++; this.infT[k] = this.frame; this.weak[k] = 0; this.capt[k] = 0;
+    this.inf[k] = 1; this.fz[k] = 0; this.chill[k] = 0; this.hp[k] = 1; this.pq[k] = 0; this.pr[k] = 0; this.infN++; this.infT[k] = this.frame; this.weak[k] = 0; this.capt[k] = 0;
     if (par) for (let j = 0; j < 4; j++) { const cap = j === 2 ? 0.5 : 0.85; this.ires[k * 4 + j] = Math.max(0, Math.min(cap, par[j] + (Math.random() - 0.5) * 0.04)); }
     else for (let j = 0; j < 4; j++) this.ires[k * 4 + j] = 0;
     return true;
@@ -761,11 +780,11 @@ class Component extends DCLogic {
     const P = this.P, n = P.n, f = this.frame;
     this.ikR *= 0.97;
     if (this.done >= 0 || this.lost >= 0) return;
-    const sD = Math.sqrt(this.DENS || 1), p = 0.003 * sD * (this.SPREAD === undefined ? 1 : this.SPREAD), tmp = this._nb || (this._nb = []), nbR = 0.034 / sD;
+    const sD = Math.sqrt(this.DENS || 1), p = 0.003 * sD * this.sz * (this.SPREAD === undefined ? 1 : this.SPREAD), tmp = this._nb || (this._nb = []), nbR = 0.034 / sD;
     const B = this.blob; this.stepBlob(); const surge = B && B.state === 'surge', cdx = B ? Math.cos(B.dir) : 0, cdy = B ? Math.sin(B.dir) : 0;
     const par = [0, 0, 0, 0], sore = this.INF.hurt && this.soreMax > 0.15;
     for (let k = 0; k < n; k++) {
-      if (!this.inf[k] || this.st[k] !== 0 || this.capt[k] || (this.weak[k] && this.INF.frag) || (sore && this.soreAt(k) > 0.15)) continue;
+      if (!this.inf[k] || this.st[k] !== 0 || this.capt[k] || (this.weak[k] && this.INF.frag) || (sore && this.soreAt(k) > 0.15) || this.frozen(k)) continue;
       let fwd = false;
       if (surge && B.tu !== undefined) fwd = Math.hypot(P.u[k] - B.tu, P.v[k] - B.tv) < B.tw;
       if (Math.random() > (fwd ? p * 45 : p * 1.2)) continue;
@@ -869,7 +888,7 @@ class Component extends DCLogic {
     if (this.soreMax > 0.02) { let mx = 0; for (let c = 0; c < 576; c++) { this.sore[c] *= 0.98; if (this.sore[c] > mx) mx = this.sore[c]; } this.soreMax = mx; }
     if (f % 4 || this.done >= 0 || this.lost >= 0) return;
     if (this.soreMax > 0.15) for (let k = 0; k < n && this.infN > 30 * D; k++) {
-      if (!this.inf[k] || this.st[k] !== 0 || this.capt[k]) continue;
+      if (!this.inf[k] || this.st[k] !== 0 || this.capt[k] || this.frozen(k)) continue;
       const so = this.soreAt(k); if (so < 0.15 || Math.random() > so * 0.2 || this.fracInf(k, rad) > 0.8) continue;
       this.inf[k] = 0; this.infN--; this.rBank++; this.flash[k] = Math.max(this.flash[k], 0.25);
     }
@@ -881,6 +900,78 @@ class Component extends DCLogic {
       this.rBank *= 0.985; // boxed in: what it can't put down, it slowly loses
     }
   }
+  // ---- Distinct moves (Rules > Distinct moves). Tap = freeze plant along lines. Two ripples crossing = wall.
+  // Pull = blast: frozen plant explodes and chains to frozen plant in reach; unfrozen plant only chips.
+  moveOn() { return !!(this.INF && this.INF.move && this.obj === 'infection' && this.fz); }
+  frozen(k) { return this.fz[k] > 0 && this.frame - this.fz[k] < this.FRZ; }
+  ripe(k) { const x = Math.min(1, (this.frame - this.fz[k]) / this.FRZ / Math.max(0.05, this.PEAK)); return x * x; }
+  // Drilling: the first unfrozen plant a current meets soaks up most of it, deeper plant only gets a faint dose.
+  // Frozen plant no longer resists, so the next current passes through it and bites further in.
+  drill(c, k) {
+    if (!c.met2) c.met2 = new Set(); if (c.met2.has(k)) return; c.met2.add(k);
+    if (!this.inf[k] || this.capt[k] || this.frozen(k)) return;
+    if (c.e === undefined) c.e = this.BITE;
+    this.hp[k] -= Math.min(1, c.e) * (c.dm || 0); if (this.hp[k] <= 0) { this.killSrc = 3; this.explode(k, 0, 0); return; } // a small sting, bigger on the beat
+    this.chill[k] += c.e; c.e *= 0.86; c.s = Math.max(0.05, c.s * 0.93);
+    if (this.chill[k] >= 1) { this.fz[k] = this.frame; this.chill[k] = 0; this.flash[k] = Math.max(this.flash[k], 0.5); }
+  }
+  blocked(fr, x, y) { if (!fr.block) return false; const dx = x - fr.u, dy = y - fr.v, b = fr.block[this.angBin(dx, dy)]; return b > 0 && Math.hypot(dx, dy) > b + 0.002; }
+  angBin(dx, dy) { return ((Math.floor(Math.atan2(dy, dx) / 6.2832 * 160) % 160) + 160) % 160; }
+  moveFront(A, k, d, gg) { // a wave front is passing dot k; d is how far ahead of the crest k sits
+    const P = this.P, fr = A.fr, f = this.frame;
+    if (!fr.hard) {
+      if (fr.refl || A.r > 0.085 || !(this.COND > 0) || A.s * gg < 0.12) return;
+      // a few spaced-out lines near the tap carry the freeze
+      const C = fr.strand || (fr.strand = []), go = (key, c) => { if (C.length >= 5 || C.some((q) => q[0] === key || Math.hypot(q[1] - P.u[k], q[2] - P.v[k]) < 0.032)) return; C.push([key, P.u[k], P.v[k]]); for (const dr of [1, -1]) this.condP.push(Object.assign({ dir: dr, s: 0.6, trav: 0, fz: 1, dist: 0, e: this.BITE * (fr.pow === undefined ? 1 : fr.pow) * (1 + 0.3 * (fr.beat || 0)), dm: 0.05 * (fr.pow === undefined ? 1 : fr.pow) * (1 + (fr.beat || 0)), far: this.REACH * this.COND / 0.3 }, c)); };
+      if (P.lines) { for (let e = P.nl[k]; e < P.nl[k + 1]; e++) go(P.nlL[e], { ln: P.nlL[e], p: P.nlP[e] }); }
+      else { const rg = P.ring[k]; go(rg, { ring: rg, a: P.a[k] - (this.ringRot ? this.ringRot[rg] || 0 : 0) }); }
+      return;
+    }
+    if (fr.refl && !fr.refl.bar) return;
+    if (!fr.refl && this.wallT[k] > f && d < 0.012) {
+      const dx = P.u[k] - fr.u, dy = P.v[k] - fr.v, D = Math.hypot(dx, dy); if (D < 0.02 || this.blocked(fr, P.u[k], P.v[k])) return;
+      if (!fr.block) {
+        fr.block = new Float32Array(160); const nx = this.wnx[k], ny = this.wny[k], h = dx * nx + dy * ny;
+        const rf = { u: fr.u + 2 * h * nx, v: fr.v + 2 * h * ny, t0: fr.t0, amp: fr.amp * 0.8, spd: fr.spd, hard: true, hot: fr.hot, shock: false, par: fr, tauMul: fr.tauMul, span: fr.span, refl: { bar: 1, x: P.u[k], y: P.v[k], nx: nx, ny: ny, sg: Math.sign(h) } };
+        if (fr.dir !== undefined) { const ex = Math.cos(fr.dir), ey = Math.sin(fr.dir), q = ex * nx + ey * ny; rf.dir = Math.atan2(ey - 2 * q * ny, ex - 2 * q * nx); }
+        this.fronts.push(rf); this.zv += 0.006;
+      }
+      const c = this.angBin(dx, dy), w = Math.ceil(0.009 / D / 6.2832 * 160); for (let i = -w; i <= w; i++) { const b = (c + i + 160) % 160; if (!fr.block[b] || fr.block[b] > D) fr.block[b] = D; }
+      this.flash[k] = 1; return;
+    }
+    if (!this.inf[k] || A.s < 0.08 || d > 0.002 || this.blocked(fr, P.u[k], P.v[k])) return;
+    if (!fr.id) fr.id = this.frontId = (this.frontId || 0) + 1; if (this.hitBy[k] === fr.id) return; this.hitBy[k] = fr.id;
+    if (this.frozen(k)) this.shatter(k); else this.chip(k, this.CHIP * Math.min(1, A.s / 0.6));
+  }
+  chip(k, d) {
+    this.hitD += d; this.hitK = k; if (this.INF.hurt) this.wound(k, d);
+    this.hp[k] -= d; this.flash[k] = Math.min(1, this.flash[k] + 0.5); if (this.hp[k] <= 0) { this.killSrc = 1; this.explode(k, 0, 0); }
+  }
+  shatter(k) {
+    if (this.st[k] !== 0 || !this.inf[k]) return;
+    const P = this.P, f = this.frame, e = this.ripe(k), reach = (0.02 / Math.sqrt(this.DENS || 1) + 0.03 * e) * (this.BRM || 0.5) / 0.5;
+    this.hitD += 0.3; this.hitK = k; if (this.INF.hurt) this.wound(k, 0.4);
+    this.killSrc = 1; this.explode(k, 0, 0); this.ce[k] = e; if (this.chain % 14 === 1) { this.zv += 0.009; this.energy = Math.min(1, this.energy + 0.25); }
+    this.forDotsNear(P.u[k], P.v[k], reach, (q, dd) => {
+      if (q === k || !this.inf[q] || this.st[q] !== 0) return;
+      if (this.frozen(q)) this.shat.push([q, f + 2 + Math.round(dd * 90)]);
+      else if (f - this.chipT[q] > 2) { this.chipT[q] = f; this.chip(q, 0.02 + 0.8 * e * e * (1 - dd / reach)); } // a ripe blast also tears up the unfrozen plant beside it
+    });
+  }
+  stepMoves() {
+    const P = this.P, f = this.frame; for (let k = 0; k < P.n; k++) if (this.chill[k]) this.chill[k] = this.chill[k] < 0.02 ? 0 : this.chill[k] * 0.996;
+    if (this.shat.length) { const Q = this.shat; this.shat = []; for (const q of Q) { if (f < q[1]) this.shat.push(q); else if (this.frozen(q[0])) this.shatter(q[0]); } }
+    for (const s of this.sparks) {
+      if (!s.prim || s.s < 0.05) continue;
+      this.forDotsNear(s.u, s.v, 0.0225 / Math.sqrt(this.DENS || 1), (k) => {
+        if (this.inf[k] || this.st[k] !== 0 || P.stone[k] || !this.onS[k] || this.wallT[k] > f) return;
+        this.wallT[k] = f + this.WALL; this.imm[k] = Math.max(this.imm[k], this.wallT[k]); this.wnx[k] = s.nx; this.wny[k] = s.ny; this.wallQ.push(k); this.flash[k] = 0.8;
+      });
+    }
+    // cap on wall dots, oldest go first
+    this.wallQ = this.wallQ.filter((k) => this.wallT[k] > f); const over = this.wallQ.length - this.WCAP * (this.DENS || 1);
+    if (over > 0) for (const k of this.wallQ.splice(0, over)) { this.wallT[k] = 0; this.imm[k] = f; }
+  }
   // Sprout: when hit, a small curling shoot grows from an edge far from the wound.
   // Zap: a kill sometimes sends a fast streak through the body, along a path of green dots.
   stepReact() {
@@ -890,7 +981,7 @@ class Component extends DCLogic {
     if (!this.INF.grow || !live) { this.shoots.length = 0; this.hitD = 0; return; }
     if (this.hitD > 0.5 && f - this.lastShoot > 45 && this.infN > 30 * D) {
       const hk = this.hitK; let best = -1, bs = -1;
-      for (let tr = 0; tr < 80; tr++) { const k = Math.floor(Math.random() * n); if (!this.inf[k] || this.st[k] !== 0 || this.weak[k] || this.capt[k] || this.fracInf(k, 0.042 / sD) > 0.75) continue; const sc = Math.hypot(P.u[k] - P.u[hk], P.v[k] - P.v[hk]) + Math.random() * 0.08; if (sc > bs) { bs = sc; best = k; } }
+      for (let tr = 0; tr < 80; tr++) { const k = Math.floor(Math.random() * n); if (!this.inf[k] || this.st[k] !== 0 || this.weak[k] || this.capt[k] || this.frozen(k) || this.fracInf(k, 0.042 / sD) > 0.75) continue; const sc = Math.hypot(P.u[k] - P.u[hk], P.v[k] - P.v[hk]) + Math.random() * 0.08; if (sc > bs) { bs = sc; best = k; } }
       if (best >= 0) {
         let gx = 0, gy = 0; this.forDotsNear(P.u[best], P.v[best], 0.06 / sD, (m) => { const w = this.inf[m] ? -1 : this.st[m] === 0 && !P.stone[m] && this.imm[m] <= f ? 1 : 0; gx += w * (P.u[m] - P.u[best]); gy += w * (P.v[m] - P.v[best]); });
         this.shoots.push({ u: P.u[best], v: P.v[best], a: Math.atan2(gy, gx), curl: (Math.random() - 0.5) * 0.16, left: Math.round(6 * D), t: 0 }); this.lastShoot = f; this.hitD = 0;
@@ -938,7 +1029,7 @@ class Component extends DCLogic {
     for (let k = off; k < n; k += 3) {
       if (!this.inf[k] || this.st[k] !== 0 || this.capt[k]) continue;
       const fr = this.fracInf(k, rad);
-      if (fr < 0.2 && f - this.infT[k] > 120) { this.inf[k] = 0; this.infN--; bank++; this.flash[k] = Math.max(this.flash[k], 0.25); }
+      if (fr < 0.2 && f - this.infT[k] > 120 && !this.frozen(k)) { this.inf[k] = 0; this.infN--; bank++; this.flash[k] = Math.max(this.flash[k], 0.25); }
     }
     if (bank > 0) {
       const cand = [];
@@ -1058,6 +1149,8 @@ class Component extends DCLogic {
       hu = 128 + (to - 128) * t; sat = 72 + 20 * t; li = 52 + 14 * t;
     }
     let al = Math.min(1, ink * 1.15 + 0.25);
+    if (this.frozen(k)) { const e = this.ripe(k), x = (this.frame - this.fz[k]) / this.FRZ, bl = x > this.PEAK ? 0.5 + 0.5 * Math.sin(this.frame * 0.5) : 0; return 'hsla(' + (256 + 18 * e).toFixed(0) + ',' + (55 + 40 * e).toFixed(0) + '%,' + (58 + 18 * e + 10 * bl).toFixed(0) + '%,' + Math.min(1, al + 0.25 + 0.3 * e).toFixed(2) + ')'; } // violet, brightening until it thaws
+    if (this.chill[k] > 0.05) { const t = Math.min(1, this.chill[k]); hu += 70 * t; sat -= 15 * t; li += 8 * t; }
     if (this.INF.hurt && this.hp[k] < 1) { const t = Math.min(1, (1 - this.hp[k]) * 1.3); hu += (75 - hu) * t * 0.6; sat *= 1 - 0.6 * t; li *= 1 - 0.5 * t; } // wounded: wilts
     if (this.INF.frag) { if (this.weak[k]) { sat = 22; li = 50; al *= 0.6; } else if (this.isCore(k)) { li -= 12; sat += 6; } }
     return 'hsla(' + hu.toFixed(0) + ',' + sat.toFixed(0) + '%,' + li.toFixed(0) + '%,' + al.toFixed(2) + ')';
@@ -1468,7 +1561,7 @@ class Component extends DCLogic {
     g.fillStyle = '#140f17'; g.fillRect(0, 0, W, W);
     g.save();
     g.translate(W / 2, W / 2); g.rotate(sang); g.scale(this.zoom * sx, this.zoom * sy); g.rotate(-sang); g.translate(-W / 2, -W / 2);
-    g.drawImage(this.paper(Math.round(W * dpr)), 0, 0, W, W);
+    g.drawImage(this.paper(Math.round(W * dpr)), -W * 0.08, -W * 0.08, W * 1.16, W * 1.16); // oversized so zooming out never shows its edge
     g.globalCompositeOperation = 'lighter';
     FS.forEach((A) => {
       if (A.r <= 0.005 || (this.FX && !this.FX.wave)) return;
@@ -1502,6 +1595,7 @@ class Component extends DCLogic {
         if (x > 3 || x < -3) continue;
         if (A.fr.dir !== undefined) { let an = Math.atan2(dy, dx) - A.fr.dir; an = Math.atan2(Math.sin(an), Math.cos(an)); if (Math.abs(an) > (A.fr.span || 0.55) + 0.05) continue; }
         if (A.fr.refl && !this.inSpan(A.fr, u0, v0)) continue;
+        if (A.fr.block && this.blocked(A.fr, u0, v0)) continue;
         const gg = Math.exp(-x * x), s = Math.min(1.2, A.s);
         h += s * gg; const push = -x * gg * s * 0.008; ox += dx / d * push; oy += dy / d * push;
       }
@@ -1512,6 +1606,7 @@ class Component extends DCLogic {
       const X = x * W, Y = y * W;
       const dt0 = die ? f - this.dieT[k] : 99;
       if (dt0 < 20 && st !== 0) { const pk = dt0 < 3 ? 1 : 1 - (dt0 - 3) / 17, rr = W * 0.005 * this.dsc * P.sz[k] * (1 + 2.2 * pk); this.dot(g, X, Y, rr * 1.8, 'rgba(20,90,255,' + fx2(0.5 * pk) + ')'); this.dot(g, X, Y, rr, 'rgba(70,170,255,' + fx2(0.9 * pk) + ')'); this.dot(g, X, Y, rr * 0.45, 'rgba(235,250,255,' + fx2(pk) + ')'); continue; }
+      if (die && st === 1 && this.dieT[k] === this.tx[k]) continue;
       if (st === 1 && this.FX && !this.FX.burn) { const dt = f - this.tx[k], pk = Math.max(0, 1 - dt / 18); if (pk > 0) this.dot(g, X, Y, W * 0.004 * this.dsc * P.sz[k], 'rgba(222,208,206,' + fx2(0.5 * pk) + ')'); continue; }
       if (st === 1) {
         const dt = f - this.tx[k], ht = this.ce[k], sk = this.sk[k], pk = dt < 4 ? dt / 4 : Math.max(0, 1 - (dt - 4) / (18 + 14 * ht + 16 * sk)), rr = W * 0.005 * this.dsc * P.sz[k] * (1 + (3 + 3 * ht + 6 * sk) * pk);
@@ -1541,7 +1636,9 @@ class Component extends DCLogic {
       const showCh = !this.FX || this.FX.charge;
       if (showCh && prm > 0.15) { const c2 = Math.min(1, prm), hu = c2 < 0.33 ? 255 + c2 / 0.33 * 65 : (c2 < 0.66 ? 320 + (c2 - 0.33) / 0.33 * 60 : 20 + (c2 - 0.66) / 0.34 * 28); col = 'hsla(' + (hu % 360).toFixed(0) + ',' + (55 + 35 * c2).toFixed(0) + '%,' + (66 + 18 * c2).toFixed(0) + '%,' + fx2(Math.min(1, ink + 0.25 * c2)) + ')'; }
       if (this.imm && !this.inf[k] && this.imm[k] > f && prm <= 0.15) { const t = Math.min(1, (this.imm[k] - f) / Math.max(1, this.SCAR)); col = 'hsla(196,' + (18 + 42 * t).toFixed(0) + '%,' + (70 + 12 * t).toFixed(0) + '%,' + fx2(Math.min(1, ink * (1 + 0.35 * t))) + ')'; }
-      if (this.inf && this.inf[k]) { col = this.infCol(k, ink); const cr0 = this.INF.frag && this.isCore(k) && !this.weak[k]; r *= cr0 ? 1.3 + 0.08 * Math.sin(f * 0.05 + k * 1.7) : 1.08 + 0.14 * Math.sin(f * 0.11 + k * 1.7); }
+      if (this.wallT && this.wallT[k] > f && !this.inf[k]) { const t = Math.min(1, (this.wallT[k] - f) / 90); col = 'rgba(255,236,205,' + fx2(Math.min(1, 0.25 + 0.65 * t + ah)) + ')'; r = Math.max(r, W * 0.0042 * this.dsc) * (1 + 0.35 * t); }
+      if (this.inf && this.inf[k] && this.frozen(k)) { col = this.infCol(k, ink); r *= 1.15 + 0.25 * this.ripe(k); }
+      else if (this.inf && this.inf[k]) { col = this.infCol(k, ink); const cr0 = this.INF.frag && this.isCore(k) && !this.weak[k]; r *= cr0 ? 1.3 + 0.08 * Math.sin(f * 0.05 + k * 1.7) : 1.08 + 0.14 * Math.sin(f * 0.11 + k * 1.7); }
       let mt = 0, mh = 0;
       for (let q = 0; q < ms.length; q++) { const m = ms[q], dd = Math.hypot(u0 - m.u, v0 - m.v); if (dd < 0.09) { const w = 1 - dd / 0.09; if (w > mt) { mt = w; mh = m.kind === 'healer' ? 160 : this.KINDS[m.kind].hue; } } }
       if (mt > 0.02 && hp > 0.6) col = 'hsla(' + mh + ',' + (50 + 40 * mt).toFixed(0) + '%,' + (66 + 12 * mt).toFixed(0) + '%,' + fx2(Math.min(1, ink * (0.9 + 0.6 * mt))) + ')';
@@ -1573,7 +1670,7 @@ class Component extends DCLogic {
     this.drawInfection(g, W, f); this.drawZaps(g, W);
     if (this.blightB) this.drawBlight(g, W, f);
     if (this.press && pw && pw.len > 0.02 && !this.demo) {
-      const p = this.press, amp = Math.min(2.6, pw.A), spd = this.CUV * Math.min(2.6, 0.75 + 0.35 * amp * amp) * this.WS, nf = { u: p.ax, v: p.ay, dir: Math.atan2(-(p.py - p.ay), -(p.px - p.ax)), span: 0.55 - 0.25 * Math.min(1, pw.len / this.MAXPULL) };
+      const p = this.press, amp = Math.min(2.6, pw.A), spd = this.CUV * this.sz * Math.min(2.6, 0.75 + 0.35 * amp * amp) * this.WS, nf = { u: p.ax, v: p.ay, dir: Math.atan2(-(p.py - p.ay), -(p.px - p.ax)), span: 0.55 - 0.25 * Math.min(1, pw.len / this.MAXPULL) };
       let best = null;
       g.globalCompositeOperation = 'lighter';
       const nfF = { u: nf.u, v: nf.v, dir: nf.dir, span: nf.span, t0: f, amp: amp, spd: spd, hard: true, tauMul: 1 / this.WS }, news = [nfF].concat(this.makeReflections(nfF));
@@ -1633,7 +1730,7 @@ class Component extends DCLogic {
       if (fl.kind === 'launch') { this.cel(g, x, y, W * 0.06 * (1 - p), '255,200,150', 0.6 * (1 - p)); return; }
       if (fl.kind === 'sun') { this.cel(g, x, y, W * 1.1 * Math.min(1, p * 3), '255,190,120', 0.9 * (1 - p)); return; }
       const core = fl.kind === 'pink' ? '255,140,210' : (fl.kind === 'moth' ? this.hrgb(fl.hue, 0.85, 0.66) : (fl.kind === 'tap' ? '200,185,240' : '255,175,60'));
-      if (fl.kind === 'tap') { if (p < 0.5) { g.lineWidth = 1.2; g.strokeStyle = 'rgba(220,205,250,' + fx2(0.7 * (1 - p * 2)) + ')'; g.beginPath(); g.arc(x, y, W * 0.03 * (0.4 + p * 2), 0, 6.2832); g.stroke(); } return; }
+      if (fl.kind === 'tap') { if (p < 0.5) for (let q = 0; q <= (fl.beat || 0); q++) { g.lineWidth = 1.2; g.strokeStyle = 'rgba(220,205,250,' + fx2(0.7 * (1 - p * 2) * (fl.pow === undefined ? 1 : 0.3 + 0.7 * fl.pow)) + ')'; g.beginPath(); g.arc(x, y, W * (0.03 * (0.4 + p * 2) + 0.009 * q), 0, 6.2832); g.stroke(); } return; }
       this.cel(g, x, y, W * 0.13 * big * (1 - p * 0.4), core, 1 - p);
       if (p < 0.25) this.dot(g, x, y, W * 0.018 * big * (1 - p * 4), 'rgba(255,252,240,' + fx2(1 - p * 4) + ')');
     });
@@ -1821,11 +1918,12 @@ class Component extends DCLogic {
     if (steps === 3) this.acc = 0;
     if (!steps) return;
     const el = this.cv; if (!el) return;
-    const w = el.clientWidth; if (!w) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1, 1100 / w), px = Math.round(w * dpr);
-    if (el.width !== px) { el.width = px; el.height = px; }
-    const g = el.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.draw(g, w, dpr);
+    const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
+    // fills any screen: the field's long side maps to the screen's long side, centred. Pixel count is capped for speed.
+    const L = Math.max(w, h), dpr = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(1.6e6 / (w * h))), pw = Math.round(w * dpr), ph = Math.round(h * dpr);
+    if (el.width !== pw || el.height !== ph) { el.width = pw; el.height = ph; }
+    const g = el.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, (w - L) / 2 * dpr, (h - L) / 2 * dpr);
+    this.draw(g, L, dpr);
     this.drawPanel();
   }
   componentDidMount() {
