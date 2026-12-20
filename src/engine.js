@@ -1,0 +1,1661 @@
+class Component extends DCLogic {
+  init() {
+    if (this._ok) return;
+    this._ok = true;
+    this.frame = 0; this.reduced = false; this.G = 40;
+    this.CUV = 0.0058; this.W_CREST = 0.02;
+    this.PRIME_S = 1.5; this.PEAK = 0.8; this.WS = 1; if (this.COND === undefined) this.COND = 0.3; if (this.BRM === undefined) this.BRM = 0.5; this.SCAR = 720; if (this.noDebris === undefined) this.noDebris = true; if (this.noSparkGlow === undefined) this.noSparkGlow = true; this.DENS = this.DENS || 2; this.aid = this.aid || { trail: true }; this.obsOn = this.obsOn || { mirror: true, beacon: true, pool: true }; this.GOAL = 0.45; this.RESPAWN = 60; this.HEAL = 0.0009; this.MAXPULL = 0.55; this.CH_DECAY = 0.0025; this.CH_GAIN = 0.3; this.WGAIN = 0.04; this.HDMG = 0.35; this.HEATB = 0.5; this.FUELDECAY = 0.65; this.SKB = 0.5; this.CMB = 0.25; this.SKF = 0.05; this.FEED = 0.15; this.PAUSE = 10; this.PRIME_MIN = 0.28; this.SINGE = 0.1; this.SPARKD = 0.4;
+    this.variant = 9; const BASE = { rotate: 1, regrow: 1, stones: 1 }, A = (o) => Object.assign({}, BASE, o);
+    this.VARS = [BASE, {}, {}, {}, A({ turing: 1 }), A({ ratio: 1 }), A({ pulse: 1 }), A({ sunflower: 1 }), A({ tendrils: 1 }), A({ turing: 1, sunflower: 1, tendrils: 1 })];
+    this.VNOTE = ['Rings turn at their own speeds, three walls block fire except at their gaps, and empty patches go green and grow back.', 'The inner rings turn at different speeds, a few very fast. Webs shear apart, so a primed line only lines up for a moment.', 'Empty regions slowly glow green, then grow back on their own. Big clears have to be finished fast.', 'Turning rings and regrowth, plus three blank walls, each 70% of a ring. Fire only gets through the gaps, so wait for them to line up.', 'Holes heal as creeping spots and stripes, grown by reaction-diffusion from the living edges.', 'Rings spin at 1, 2, 3 and 5 times a base speed. The wall gaps line up on a beat (first at 6 seconds, then every 16). They glow gold when aligned.', 'Dots pulse like a heartbeat and slowly fall into step. Pulsing regions resist fire. Any wave scrambles the rhythm, so break it, then burn.', 'Big holes sprout a seed that regrows the dots in a sunflower spiral, one at a golden angle (137.5°) after another.', 'Green tendrils creep from the living edge into holes, regrowing dots as they go. Burn the dot a tendril grows from, or cross it with a pulled wave, to kill the whole branch.', 'Turing edges, sunflower seeds and tendrils all heal at once. Where they overlap, healing stacks and those patches glow brighter and close fast.'];
+    this.KINDS = { ember: { hue: 24 }, prism: { hue: 280 }, frost: { hue: 200 }, echo: { hue: 330 }, gold: { hue: 46 } };
+    this.build();
+    this.newSheet();
+    this.setCanvas = (el) => {
+      if (!el || this.cv === el) return;
+      this.cv = el;
+      el.addEventListener('pointerdown', (e) => this.down(e));
+      el.addEventListener('pointermove', (e) => this.move(e));
+      el.addEventListener('pointerup', (e) => this.up(e));
+      el.addEventListener('pointercancel', (e) => this.up(e));
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    };
+    this.hd = { reset: () => { this.demo = null; this.newSheet(); this.forceUpdate(); }, watch: () => { this.startDemo(); this.forceUpdate(); } };
+    this.SL = [
+      { label: 'Spread speed', min: 0.25, max: 3, step: 0.25, get: () => this.SPREAD, set: (v) => { this.SPREAD = v; }, fmt: (v) => v.toFixed(2) + '×' },
+      { label: 'Regrow', min: 0.25, max: 12, step: 0.25, get: () => this.RESPAWN / 60, set: (v) => { this.RESPAWN = Math.round(v * 60); }, fmt: (v) => v + ' s' },
+      { label: 'Scar lasts', min: 0, max: 20, step: 1, get: () => this.SCAR / 60, set: (v) => { this.SCAR = Math.round(v * 60); }, fmt: (v) => (v === 0 ? 'Off' : v + ' s') },
+      { label: 'Burn size', min: 0.3, max: 1.5, step: 0.1, get: () => this.BRM, set: (v) => { this.BRM = v; }, fmt: (v) => v.toFixed(1) + '×' },
+      { label: 'Conduction', min: 0, max: 2, step: 0.1, get: () => this.COND, set: (v) => { this.COND = v; }, fmt: (v) => (v === 0 ? 'Off' : v.toFixed(1) + '×') },
+      { label: 'Wave speed', min: 0.25, max: 1.5, step: 0.05, get: () => this.WS, set: (v) => { this.WS = v; }, fmt: (v) => v.toFixed(2) + '×' },
+      { label: 'Dot density', min: 1, max: 3, step: 0.25, get: () => this.DENS, set: (v) => { if (v !== this.DENS) { this.DENS = v; this.demo = null; this.build(); this.newSheet(); } }, fmt: (v) => v.toFixed(2) + '×' },
+      { label: 'Prime lasts', min: 0.25, max: 6, step: 0.25, get: () => this.PRIME_S, set: (v) => { this.PRIME_S = v; }, fmt: (v) => v + ' s' },
+      { label: 'Ripen peak', min: 0, max: 0.8, step: 0.1, get: () => this.PEAK, set: (v) => { this.PEAK = v; }, fmt: (v) => (v === 0 ? 'Instant' : Math.round(v * 100) + '%') },
+    ];
+    this.slFocus = 0; this.slAct = -1; this.slDirty = true;
+    this.setPanel = (el) => {
+      if (!el || this.pv === el) return;
+      this.pv = el;
+      const RH = 48, rowOf = (e, fix) => { const r = el.getBoundingClientRect(), cw = r.width / 2, x = e.clientX - r.left; let i = fix !== undefined ? fix : Math.max(0, Math.min(this.SL.length - 1, Math.floor((e.clientY - r.top) / RH) * 2 + (x < cw ? 0 : 1))); return { i: i, x: x - (i % 2) * cw, w: cw }; };
+      const apply = (i, x, w) => { const S = this.SL[i], t = Math.max(0, Math.min(1, (x - 12) / (w - 24))); let v = S.min + t * (S.max - S.min); v = Math.round(v / S.step) * S.step; S.set(Math.max(S.min, Math.min(S.max, +v.toFixed(2)))); this.slDirty = true; };
+      el.addEventListener('pointerdown', (e) => { e.preventDefault(); const o = rowOf(e); this.slAct = o.i; this.slFocus = o.i; try { el.setPointerCapture(e.pointerId); } catch (x) {} apply(o.i, o.x, o.w); el.focus(); });
+      el.addEventListener('pointermove', (e) => { if (this.slAct < 0) return; const o = rowOf(e, this.slAct); apply(this.slAct, o.x, o.w); });
+      const end = () => { this.slAct = -1; this.slDirty = true; };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      el.addEventListener('keydown', (e) => {
+        const S = this.SL[this.slFocus];
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { this.slFocus = Math.max(0, Math.min(this.SL.length - 1, this.slFocus + (e.key === 'ArrowDown' ? 1 : -1))); }
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const v = S.get() + (e.key === 'ArrowRight' ? S.step : -S.step); S.set(Math.max(S.min, Math.min(S.max, +v.toFixed(2)))); }
+        else return;
+        e.preventDefault(); this.slDirty = true;
+      });
+      el.addEventListener('focus', () => { this.slDirty = true; }); el.addEventListener('blur', () => { this.slDirty = true; });
+    };
+    this.AIDS = ['ripe', 'ghost', 'heat', 'trail'];
+    this.setA = this.AIDS.map((key) => () => { this.aid = Object.assign({}, this.aid); this.aid[key] = !this.aid[key]; if (key === 'trail') this.trailP = []; this.forceUpdate(); });
+    this.LAYOUTS = ['rings', 'sunflower', 'twin', 'petals', 'hex'];
+    this.setL = [0, 1, 2, 3, 4].map((i) => () => { this.layout = this.LAYOUTS[i]; this.mapOpen = false; this.demo = null; this.build(); this.newSheet(); this.forceUpdate(); });
+    this.OBJS = ['clear', 'hearts', 'windows', 'blight', 'infection']; this.objI = this.objI === undefined ? 4 : this.objI;
+    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc']; this.FRAG_MIN = 10; this.CORE_AGE = 900;
+    this.FX = { burn: 1, light: 0, charge: 1, trail: 1, wave: 0 }; this.FXK = ['burn', 'light', 'charge', 'trail', 'wave'];
+    this.setFX = this.FXK.map((key) => () => { this.FX[key] = this.FX[key] ? 0 : 1; if (key === 'trail') { this.aid = Object.assign({}, this.aid, { trail: !!this.FX.trail }); this.trailP = []; } this.forceUpdate(); });
+    this.tab = 0; this.setTab = [0, 1, 2].map((i) => () => { this.tab = i; this.slDirty = true; this.forceUpdate(); });
+    this.mapOpen = false; this.togMap = () => { this.mapOpen = !this.mapOpen; this.forceUpdate(); };
+    this.MAPN = ['Rings', 'Sunflower', 'Twin', 'Petals', 'Hex'];
+    this.RT = [1, 1, 1, 1]; this.setR = [0, 1, 2, 3].map((j) => () => { this.RT[j] = this.RT[j] ? 0 : 1; this.forceUpdate(); }); this.SPREAD = 1; this.LOSE = 0.5;
+    this.setI = this.INFK.map((key) => () => { this.INF[key] = this.INF[key] ? 0 : 1; this.forceUpdate(); });
+    this.OBS = ['mirror'];
+    this.setOb = this.OBS.map((key) => () => { this.obsOn = Object.assign({}, this.obsOn); this.obsOn[key] = !this.obsOn[key]; this.forceUpdate(); });
+    this.setO = [0, 1, 2, 3].map((i) => () => { this.objI = i; this.demo = null; this.newSheet(); this.forceUpdate(); });
+    this.setV = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => () => { this.variant = i; this.demo = null; this.newSheet(); this.forceUpdate(); });
+  }
+  build() {
+    const L = this.layout || 'rings', G = this.G, o = { u: [], v: [], a: [], rad: [], sz: [], ring: [] }, nx = [], pv = [];
+    const szf = (u, v) => { const rad = Math.hypot(u - 0.5, v - 0.5), th = Math.atan2(v - 0.5, u - 0.5); return 0.6 + 0.8 * (0.5 + 0.5 * Math.cos(rad * 38 + th * 5)) * (0.5 + 0.5 * Math.cos(rad * 11 - th * 3)); };
+    const inB = (u, v) => u >= 0.006 && u <= 0.994 && v >= 0.006 && v <= 0.994;
+    const occ = new Map(), key = (u, v) => Math.floor(u * 140) + ',' + Math.floor(v * 140);
+    const clash = (u, v, md) => { const cu = Math.floor(u * 140), cv = Math.floor(v * 140); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = occ.get((cu + a) + ',' + (cv + b)); if (l) for (const q of l) if (Math.hypot(o.u[q] - u, o.v[q] - v) < md) return true; } return false; };
+    const add = (u, v, a, ring) => { const k = o.u.length; o.u.push(u); o.v.push(v); o.a.push(a); o.rad.push(Math.hypot(u - 0.5, v - 0.5)); o.sz.push(szf(u, v)); o.ring.push(ring); nx.push(-1); pv.push(-1); const kk = key(u, v); if (!occ.has(kk)) occ.set(kk, []); occ.get(kk).push(k); return k; };
+    const linkLoop = (ids, closed) => { for (let q = 0; q < ids.length; q++) { const a = ids[q], b = ids[(q + 1) % ids.length]; if (a < 0 || b < 0 || (!closed && q === ids.length - 1)) continue; nx[a] = b; pv[b] = a; } };
+    const sD = Math.sqrt(this.DENS || 1), RR = Math.round(34 * sD), RMAX = 0.72; this.RR = RR; this.dsc = 1 / sD;
+    if (L === 'rings') {
+      for (let k = 1; k <= RR; k++) {
+        const rad = k / RR * RMAX, cnt = Math.max(6, Math.round(2 * Math.PI * rad * RR * 2.1)), off = k * 0.37, ids = [];
+        for (let q = 0; q < cnt; q++) { const th = off + q / cnt * 2 * Math.PI, u = 0.5 + Math.cos(th) * rad, v = 0.5 + Math.sin(th) * rad; ids.push(inB(u, v) ? add(u, v, th, k) : -1); }
+        linkLoop(ids, true);
+      }
+    } else if (L === 'sunflower') {
+      const N = Math.round(5600 * sD * sD), c = 0.72 / Math.sqrt(N), GA = 2.39996323, map = new Int32Array(N + 1).fill(-1);
+      for (let i = 1; i <= N; i++) { const r = c * Math.sqrt(i), th = i * GA, u = 0.5 + Math.cos(th) * r, v = 0.5 + Math.sin(th) * r; if (inB(u, v)) map[i] = add(u, v, th, i); }
+      const F = [3, 5, 8, 13, 21, 34, 55, 89, 144, 233];
+      for (let i = 1; i <= N; i++) {
+        const k = map[i]; if (k < 0) continue;
+        const cand = F.filter((f) => i + f <= N && map[i + f] >= 0).map((f) => ({ f: f, d: Math.hypot(o.u[map[i + f]] - o.u[k], o.v[map[i + f]] - o.v[k]) })).sort((a, b) => a.d - b.d);
+        if (cand[0]) nx[k] = map[i + cand[0].f];
+        const back = F.filter((f) => i - f >= 1 && map[i - f] >= 0).map((f) => ({ f: f, d: Math.hypot(o.u[map[i - f]] - o.u[k], o.v[map[i - f]] - o.v[k]) })).sort((a, b) => a.d - b.d);
+        const second = back.find((b) => !cand[0] || b.f !== cand[0].f) || back[0]; if (second) pv[k] = map[i - second.f];
+      }
+    } else if (L === 'twin') {
+      const C = [[0.34, 0.38], [0.68, 0.63]];
+      C.forEach((cc, ci) => { for (let k = 1; k <= Math.round(30 * sD); k++) {
+        const rad = k * 0.032 / sD, cnt = Math.max(6, Math.round(2 * Math.PI * rad * sD / 0.018)), off = k * 0.37 + ci, ids = [];
+        for (let q = 0; q < cnt; q++) { const th = off + q / cnt * 2 * Math.PI, u = cc[0] + Math.cos(th) * rad, v = cc[1] + Math.sin(th) * rad; ids.push(inB(u, v) && !clash(u, v, 0.008 / sD) ? add(u, v, th, ci * 1000 + k) : -1); }
+        linkLoop(ids, true);
+      } });
+    } else if (L === 'petals') {
+      for (let k = 1; k <= RR; k++) {
+        const s0 = k / RR * RMAX, A = Math.min(0.06, s0 * 0.2) / Math.max(0.001, s0), ph = k * 0.06, ids = [];
+        const rf = (th) => s0 * (1 + A * Math.cos(6 * th + ph));
+        let acc = 0, lastX = null, lastY = null; const STEPS = 2400;
+        for (let q = 0; q <= STEPS; q++) { const th = q / STEPS * 2 * Math.PI, r = rf(th), u = 0.5 + Math.cos(th) * r, v = 0.5 + Math.sin(th) * r; if (lastX !== null) acc += Math.hypot(u - lastX, v - lastY); lastX = u; lastY = v; if (q === 0 || acc >= 0.014 / sD) { if (q === STEPS) break; acc = 0; ids.push(inB(u, v) && !clash(u, v, 0.008 / sD) ? add(u, v, th, k) : -1); } }
+        linkLoop(ids, true);
+      }
+    } else if (L === 'hex') {
+      const d = 0.0187 / sD, h = d * 0.8660, rows = Math.ceil(1 / h) + 1, cols = Math.ceil(1 / d) + 2, grid = [];
+      for (let j = 0; j < rows; j++) { grid.push([]); for (let i = 0; i < cols; i++) { const u = 0.009 + i * d + (j % 2) * d / 2, v = 0.009 + j * h; grid[j].push(inB(u, v) ? add(u, v, 0, j * 1000 + i) : -1); } }
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const k = grid[j][i]; if (k < 0) continue; if (i + 1 < cols && grid[j][i + 1] >= 0) nx[k] = grid[j][i + 1]; const ui = (j % 2) ? i : i - 1; if (j > 0 && ui >= 0 && grid[j - 1][ui] >= 0) pv[k] = grid[j - 1][ui]; }
+    }
+    const P = { n: o.u.length, layout: L };
+    for (const kk in o) P[kk] = Float32Array.from(o[kk]);
+    P.pu = Float32Array.from(P.u); P.pv = Float32Array.from(P.v); P.a0 = Float32Array.from(P.a); P.u0 = Float32Array.from(P.u); P.v0 = Float32Array.from(P.v);
+    P.cell = new Int32Array(P.n);
+    for (let k = 0; k < P.n; k++) P.cell[k] = Math.min(G - 1, Math.floor(P.v[k] * G)) * G + Math.min(G - 1, Math.floor(P.u[k] * G));
+    P.next = Int32Array.from(nx); P.prev = Int32Array.from(pv);
+    this.bucket = []; this.cellCount = new Float32Array(G * G);
+    for (let c = 0; c < G * G; c++) this.bucket.push([]);
+    for (let k = 0; k < P.n; k++) { this.bucket[P.cell[k]].push(k); this.cellCount[P.cell[k]]++; }
+    this.hole = new Float32Array(G * G); this.green = new Float32Array(G * G);
+    this.om = new Float32Array(RR + 2);
+    P.stone = new Uint8Array(P.n);
+    this.P = P;
+  }
+  newSheet() {
+    const n = this.P.n, PP = this.P;
+    if (PP.a0) { const ring = PP.layout === 'rings'; for (let k = 0; k < n; k++) { PP.a[k] = PP.a0[k]; if (ring) { PP.u[k] = 0.5 + Math.cos(PP.a[k]) * PP.rad[k]; PP.v[k] = 0.5 + Math.sin(PP.a[k]) * PP.rad[k]; } else { PP.u[k] = PP.u0[k]; PP.v[k] = PP.v0[k]; } PP.pu[k] = PP.u[k]; PP.pv[k] = PP.v[k]; } this.rebucket(); }
+    this.hp = new Float32Array(n).fill(1); this.pr = new Float32Array(n); this.pq = new Float32Array(n); this.pt = new Int32Array(n); this.ce = new Float32Array(n); this.lt = new Int32Array(n).fill(-999); this.sk = new Float32Array(n);
+    this.chain = 0; this.chainLast = -999; this.chainBest = this.chainBest || 0; this.chainShow = 0; this.st = new Uint8Array(n); this.tx = new Int32Array(n); this.flash = new Float32Array(n);
+    this.events = []; this.fronts = []; this.sparks = []; this.flares = []; this.emitters = []; this.collapses = []; this.parts = [];
+    this.moths = []; this.nextMoth = this.frame + 60; this.echo = 0;
+    this.taps = 0; this.cleared = 0; this.best = 0; this.done = -1; this.lost = -1; this.acts = []; this.denyT = -99; this.RATE_N = 0; this.RATE_W = 180; this.dead = 0; this.holdT = 0; this.tStart = -1; this.bloomQ = []; this.pendingWin = -1; if (this.HOLD === undefined) this.HOLD = 180; if (this.TLIM === undefined) this.TLIM = 0;
+    this.zoom = 1; this.zv = 0; this.energy = 0; this.sq = null; this.press = null; this.snap = null;
+    this.FM = 48; this.frost = new Float32Array(this.FM * this.FM).fill(1); this.fgrain = new Float32Array(this.FM * this.FM);
+    for (let k = 0; k < this.fgrain.length; k++) this.fgrain[k] = Math.random();
+    let MOD = this.demoPlain ? {} : (this.VARS[this.variant] || {});
+    if (!this.demoPlain && this.objI === 4) MOD = { rotate: 1, stones: 1 };
+    if (PP.layout !== 'rings') { MOD = Object.assign({}, MOD); delete MOD.rotate; delete MOD.stones; delete MOD.ratio; }
+    this.mods = MOD;
+    PP.stone.fill(0);
+    this.walls = []; this.rotT = 0; this.ringRot = new Float32Array(this.om.length);
+    if (MOD.rotate) for (let k = 1; k < this.om.length; k++) {
+      const r = Math.random(), sg = Math.random() < 0.5 ? 1 : -1;
+      this.om[k] = sg * (r < 0.15 ? 0.008 + Math.random() * 0.004 : (r < 0.35 ? 0.003 + Math.random() * 0.003 : 0.0006 + Math.random() * 0.0016));
+    }
+    const W0 = 6.2832 / (24 * 60), RAT = [1, 2, 3];
+    if (MOD.ratio) for (let k = 1; k < this.om.length; k++) this.om[k] = (k % 2 ? 1 : -1) * W0 * RAT[Math.floor(Math.random() * 3)];
+    this.wallRing = new Uint8Array(this.om.length + 2);
+    const g0 = Math.random() * 6.2832;
+    if (MOD.stones) [6, 13, 20].map((x) => Math.round(x * (this.RR || 34) / 34)).forEach((ri, wi) => {
+      let gc = Math.random() * 6.2832; const gh = Math.PI * 0.3;
+      this.om[ri] = MOD.ratio ? [1, -2, 3][wi] * W0 : (Math.random() < 0.5 ? 1 : -1) * (0.003 + Math.random() * 0.007);
+      if (MOD.ratio) gc = g0 - this.om[ri] * 360;
+      this.wallRing[ri] = 1;
+      this.walls.push({ r0: ri, rad: ri / (this.RR || 34) * 0.72, gc: gc, gh: gh });
+      for (let k = 0; k < n; k++) { if (PP.ring[k] !== ri) continue; let d = (PP.a[k] - gc) % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; if (Math.abs(d) > gh) PP.stone[k] = 1; }
+    });
+    this.nStone = 0; for (let k = 0; k < n; k++) this.nStone += PP.stone[k];
+    this.green.fill(0); this.expo = 0; this.noise = 0; this.condP = []; this.extraSparks = []; this.gk = new Float32Array(n); this.hk = new Uint8Array(n);
+    if (MOD.healers) for (let q = 0; q < 4; q++) this.spawnHealer();
+    this.lsm = new Float32Array(n); this.align = 0;
+    const TG = this.TG = 64; this.tu = new Float32Array(TG * TG).fill(1); this.tv = new Float32Array(TG * TG); this.tu2 = new Float32Array(TG * TG); this.tv2 = new Float32Array(TG * TG); this.tsrc = new Uint8Array(TG * TG).fill(1);
+    this.ph = new Float32Array(n); this.wn = new Float32Array(n); this.sync = new Float32Array(n);
+    for (let k = 0; k < n; k++) { this.ph[k] = Math.random() * 6.2832; this.wn[k] = 0.07 + (Math.random() - 0.5) * 0.012; }
+    this.seedsF = []; this.marks = []; this.et = new Float32Array(this.G * this.G);
+    this.tips = []; this.tsegs = []; this.roots = []; this.rootId = 0;
+    this.obj = this.demoPlain ? 'clear' : ['clear', 'hearts', 'windows', 'blight', 'infection'][this.objI === undefined ? 4 : this.objI];
+    this.blightB = null; this.mirrors = []; this.pools = []; this.beacon = null; PP.damp = new Uint8Array(n);
+    this.isT = new Uint8Array(n); this.hIdx = new Int16Array(n).fill(-1); this.hearts = []; this.wins = []; this.mothsT = []; this.hz = new Uint8Array(n);
+    const pick = (cnt, r0, r1, gap) => { const out = []; for (let tr = 0; tr < 4000 && out.length < cnt; tr++) { const k = Math.floor(Math.random() * n); if (PP.stone[k] || PP.rad[k] < r0 || PP.rad[k] > r1) continue; if (out.some((q) => Math.hypot(PP.u[q] - PP.u[k], PP.v[q] - PP.v[k]) < gap)) continue; out.push(k); } return out; };
+    if (this.obj === 'hearts') pick(3, 0.12, 0.44, 0.28).forEach((k) => { this.isT[k] = 1; this.hIdx[k] = this.hearts.length; this.hearts.push({ k: k, hp: 1, alive: true, deadT: 0 }); });
+    if (this.obj === 'moths') pick(3, 0.16, 0.4, 0.3).forEach((k, i) => { this.mothsT.push({ hu: PP.u[k], hv: PP.v[k], x: PP.u[k], y: PP.v[k], curve: i % 3, A: 0.07, tt: Math.random() * 6.3, ph: Math.random() * 6.3, ox: 0, oy: 0, vx: 0, vy: 0, state: 'rest', singe: 0, t: 0, hitT: -99, fl: [] }); });
+    if (!this.demoPlain) {
+      const spots = []; const far = (u, v, g) => spots.every((q) => Math.hypot(q[0] - u, q[1] - v) > g);
+      const spot = (g) => { for (let tr = 0; tr < 400; tr++) { const u = 0.15 + Math.random() * 0.7, v = 0.15 + Math.random() * 0.7; if (far(u, v, g)) { spots.push([u, v]); return [u, v]; } } const r = [0.2 + Math.random() * 0.6, 0.2 + Math.random() * 0.6]; spots.push(r); return r; };
+      if (this.obj === 'blight') {
+        const c = spot(0.3), nL = 28, base = new Float32Array(nL), ph = [Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3];
+        for (let i = 0; i < nL; i++) { const a = i / nL * 6.2832; base[i] = 0.085 * (0.78 + 0.22 * Math.sin(2 * a + ph[0]) + 0.16 * Math.sin(3 * a + ph[1]) + 0.12 * Math.sin(5 * a + ph[2])); }
+        this.blightB = { x: c[0], y: c[1], vx: 0, vy: 0, n: nL, base: base, r: Float32Array.from(base), burn: new Float32Array(nL), drift: Array.from({ length: nL }, () => Math.random() * 6.3), core: 1, alive: true, exposed: false, spin: Math.random() * 6.3, mood: 'creep', fear: 0, baseMass: base.reduce((a, b) => a + b, 0) };
+      }
+    }
+    if (this.obj === 'windows') { const ks = pick(3, 0.14, 0.42, 0.3); ks.forEach((k) => this.wins.push({ u: PP.u[k], v: PP.v[k], r: 0.075, open: 0 })); }
+    this.initInfection();
+  }
+  spawnHealer() {
+    const an = Math.random() * 6.2832;
+    this.moths.push({ kind: 'healer', u: 0.5 + Math.cos(an) * 0.45, v: 0.5 + Math.sin(an) * 0.45, born: this.frame, ph: Math.random() * 6.3, vu: 0, vv: 0 });
+  }
+  spawnMoth(kind) {
+    const keys = Object.keys(this.KINDS);
+    kind = kind || keys[Math.floor(Math.random() * keys.length)];
+    this.moths.push({ kind: kind, cx: 0.25 + Math.random() * 0.5, cy: 0.25 + Math.random() * 0.5, ax: 0.12 + Math.random() * 0.14, ay: 0.12 + Math.random() * 0.14, fx: 0.003 + Math.random() * 0.003, fy: 0.0025 + Math.random() * 0.003, px: Math.random() * 6.3, py: Math.random() * 6.3, u: 0.5, v: 0.5, born: this.frame, mt: 0 });
+  }
+  uv(e) { const r = this.cv.getBoundingClientRect(), z = this.zoom || 1; return [0.5 + ((e.clientX - r.left) / r.width - 0.5) / z, 0.5 + ((e.clientY - r.top) / r.height - 0.5) / z]; }
+  intactNear(u, v, rad) {
+    const G = this.G, ci = Math.floor(u * G), cj = Math.floor(v * G), r = Math.ceil(rad * G);
+    let tot = 0, alive = 0;
+    for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
+      if (i < 0 || j < 0 || i >= G || j >= G) continue;
+      const c = j * G + i; tot += this.cellCount[c]; alive += this.cellCount[c] * (1 - this.hole[c]);
+    }
+    return tot ? alive / tot : 1;
+  }
+  rebucket() {
+    const P = this.P, G = this.G;
+    for (let c = 0; c < G * G; c++) { this.bucket[c].length = 0; this.cellCount[c] = 0; }
+    for (let k = 0; k < P.n; k++) {
+      const c = Math.max(0, Math.min(G - 1, Math.floor(P.v[k] * G))) * G + Math.max(0, Math.min(G - 1, Math.floor(P.u[k] * G)));
+      P.cell[k] = c; this.bucket[c].push(k); this.cellCount[c]++;
+    }
+  }
+  wallBlocks(k, q) {
+    const W = this.walls; if (!W || !W.length) return false;
+    const P = this.P, lo = Math.min(P.rad[k], P.rad[q]), hi = Math.max(P.rad[k], P.rad[q]);
+    for (let i = 0; i < W.length; i++) {
+      const w = W[i]; if (w.rad <= lo || w.rad >= hi) continue;
+      let d = (Math.atan2((P.v[k] + P.v[q]) / 2 - 0.5, (P.u[k] + P.u[q]) / 2 - 0.5) - (w.gc + this.om[w.r0] * this.rotT)) % 6.2832;
+      if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832;
+      if (Math.abs(d) > w.gh) return true;
+    }
+    return false;
+  }
+  aliveNb(k, dir) {
+    const P = this.P; let q = dir > 0 ? P.next[k] : P.prev[k], steps = 0;
+    while (q >= 0 && q !== k && this.st[q] !== 0 && steps < 80) { q = dir > 0 ? P.next[q] : P.prev[q]; steps++; }
+    return (q >= 0 && q !== k && this.st[q] === 0) ? q : -1;
+  }
+  midAngle(a, b) { let d = (b - a) % 6.2832; if (d < 0) d += 6.2832; return a + d / 2; }
+  wrapA(d) { d = d % 6.2832; if (d > 3.1416) d -= 6.2832; if (d < -3.1416) d += 6.2832; return d; }
+  relaxTarget(k) {
+    const P = this.P, rr = this.ringRot ? this.ringRot[P.ring[k]] : 0, hk = P.a0[k] + rr;
+    const pv = this.aliveNb(k, -1), nx = this.aliveNb(k, 1);
+    if (pv < 0 || nx < 0 || pv === nx) return hk;
+    const hp = P.a0[pv] + rr, hn = P.a0[nx] + rr;
+    const Ap = hk + this.wrapA(hp - hk) + this.wrapA(P.a[pv] - hp), An = hk + this.wrapA(hn - hk) + this.wrapA(P.a[nx] - hn);
+    return 0.85 * (Ap + An) / 2 + 0.15 * hk;
+  }
+  relax() {
+    const P = this.P, n = P.n;
+    if (P.layout !== 'rings') return;
+    for (let k = 0; k < n; k++) {
+      if (this.st[k] !== 0 || P.stone[k]) continue;
+      const d = this.wrapA(this.relaxTarget(k) - P.a[k]);
+      if (Math.abs(d) < 1e-4) continue;
+      P.a[k] += d * 0.03;
+      P.u[k] = 0.5 + Math.cos(P.a[k]) * P.rad[k]; P.v[k] = 0.5 + Math.sin(P.a[k]) * P.rad[k];
+    }
+  }
+  canAct() { if (!(this.RATE_N > 0)) return true; const f = this.frame; this.acts = (this.acts || []).filter((t) => f - t < this.RATE_W); return this.acts.length < this.RATE_N; }
+  pressAt(u, v, id) {
+    if (!this.canAct()) { this.press = null; this.denyT = this.frame; return; }
+    this.press = { id: id, ax: u, ay: v, px: u, py: v, start: this.frame, intact: this.intactNear(u, v, 0.08), grab: null };
+    let best = null, bd = 0.05;
+    this.fronts.forEach((fr) => {
+      if (fr.shock) return;
+      const stt = this.strength(fr, this.frame); if (stt.s < 0.05 || stt.r < 0.02) return;
+      const d = Math.abs(Math.hypot(u - fr.u, v - fr.v) - stt.r);
+      if (d < bd && this.inSpan(fr, u, v)) { bd = d; best = { fr: fr, r: stt.r }; }
+    });
+    if (best) this.press.cand = best.fr;
+  }
+  tryGrab() {
+    const p = this.press; if (!p || p.grab || !p.cand) return;
+    const len = Math.hypot(p.px - p.ax, p.py - p.ay);
+    if (this.frame - p.start < 10 && len < 0.02) return;
+    const fr = p.cand; p.cand = null;
+    if (this.fronts.indexOf(fr) < 0) return;
+    const stt = this.strength(fr, this.frame);
+    p.grab = { carry: fr.amp * Math.exp(-(this.frame - fr.t0) / this.tau(fr)) };
+    this.fronts = this.fronts.filter((q) => q !== fr && q.par !== fr);
+    this.collapses.push({ u: fr.u, v: fr.v, r: stt.r, tu: p.ax, tv: p.ay, t0: this.frame, dir: fr.dir });
+    this.zv += 0.008; this.energy = Math.min(1, this.energy + 0.3);
+  }
+  dragTo(u, v) {
+    const p = this.press; if (!p) return;
+    let dx = u - p.ax, dy = v - p.ay;
+    const L = Math.sqrt(dx * dx + dy * dy), MAX = this.MAXPULL;
+    if (L > 0.0001) { const Lc = MAX * Math.tanh(L / MAX); dx *= Lc / L; dy *= Lc / L; }
+    p.px = p.ax + dx; p.py = p.ay + dy;
+  }
+  down(e) {
+    e.preventDefault();
+    if (this.demo) { this.demo = null; this.newSheet(); this.forceUpdate(); }
+    const endT = Math.max(this.done, this.lost);
+    if (endT >= 0) { if (this.frame - endT > 90) { this.newSheet(); this.forceUpdate(); } return; }
+    try { this.cv.setPointerCapture(e.pointerId); } catch (x) {}
+    const [u, v] = this.uv(e);
+    this.pressAt(u, v, e.pointerId);
+  }
+  move(e) { const p = this.press; if (!p || p.id !== e.pointerId) return; const [u, v] = this.uv(e); this.dragTo(u, v); }
+  up(e) { const p = this.press; if (!p || p.id !== e.pointerId) return; this.release(); }
+  power(p) {
+    const hold = Math.min(1, (this.frame - p.start) / 60), len = Math.hypot(p.px - p.ax, p.py - p.ay);
+    const grip = 0.35 + 0.65 * p.intact, carry = p.grab ? p.grab.carry : 0;
+    const A = Math.min(3, carry + (0.8 + 0.1 * hold + 0.9 * Math.min(1, len / (this.MAXPULL * 0.85))) * grip);
+    return { hold: hold, len: len, carry: carry, A: A, pow: Math.min(1, A / 2) };
+  }
+  release() {
+    this.tryGrab();
+    const p = this.press; this.press = null;
+    if (!p || this.done >= 0 || this.lost >= 0) return;
+    this.taps++; if (this.tStart < 0) this.tStart = this.frame; (this.acts = this.acts || []).push(this.frame);
+    const pw = this.power(p), dx = p.px - p.ax, dy = p.py - p.ay;
+    const shot = { u: p.ax, v: p.ay, amp: Math.min(2.6, pw.A), hard: pw.len > 0.02 || pw.carry > 0, hot: pw.carry > 0, span: 0.55 - 0.25 * Math.min(1, pw.len / this.MAXPULL) };
+    this.noise = Math.min(2, (this.noise || 0) + (shot.hard ? 0.3 : 0.2));
+    if (pw.len > 0.02) { shot.dir = Math.atan2(-dy, -dx); this.snap = { ax: p.ax, ay: p.ay, dx: dx, dy: dy, t0: this.frame }; }
+    this.fire(shot);
+    this.flares.push({ u: p.ax, v: p.ay, t0: this.frame, kind: shot.hard ? 'launch' : 'tap', big: false });
+    if (pw.carry > 0) this.flares.push({ u: p.ax, v: p.ay, t0: this.frame, kind: 'pink', big: true });
+    if (this.echo > 0) { this.echo--; const m = { u: 1 - shot.u, v: 1 - shot.v, amp: shot.amp, hard: shot.hard }; if (shot.dir !== undefined) m.dir = shot.dir + Math.PI; this.fire(m); }
+    this.zv -= 0.006 + pw.pow * 0.014;
+    this.sq = { ang: pw.len > 0.02 ? Math.atan2(dy, dx) : 0, amt: 0.01 + pw.pow * 0.022, t0: this.frame, ring: pw.len <= 0.02 };
+    this.energy = Math.min(1, this.energy + 0.3 * pw.pow);
+  }
+  apex(u, v, A) {
+    const rad = 0.02 + 0.03 * A, dmg = 0.8 * A * A;
+    this.forDotsNear(u, v, rad, (k, d) => this.damage(k, dmg * (1 - 0.5 * d / rad)));
+    this.flares.push({ u: u, v: v, t0: this.frame, kind: 'blast', big: A > 1.3 });
+  }
+  forDotsNear(u, v, rad, fn) {
+    const G = this.G, P = this.P, ci = Math.floor(u * G), cj = Math.floor(v * G), r = Math.ceil(rad * G);
+    for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
+      if (i < 0 || j < 0 || i >= G || j >= G) continue;
+      const B = this.bucket[j * G + i];
+      for (let q = 0; q < B.length; q++) { const k = B[q], d = Math.hypot(P.u[k] - u, P.v[k] - v); if (d <= rad) fn(k, d); }
+    }
+  }
+  lifeOf(k) { return Math.max(6, (this.isT && this.isT[k] ? Math.max(3, this.PRIME_S) : this.PRIME_S) * 60); }
+  prime(k, a, t0) {
+    if (a <= 0) return;
+    if (this.inf && this.inf[k] && this.INF.res && this.RT[0]) { a *= 1 - this.ires[k * 4]; if (a <= 0) return; }
+    const f = this.frame;
+    if (this.pq[k] < 0.01 || f - this.pt[k] >= this.lifeOf(k)) { this.pq[k] = 0; this.pt[k] = t0 !== undefined ? t0 : f; }
+    this.pq[k] = Math.min(1, this.pq[k] + a);
+  }
+  damage(k, d, fuel, streak) {
+    if (this.st[k] !== 0 || d <= 0 || this.P.stone[k] || (this.isT && this.isT[k])) return;
+    if (this.mods && this.mods.pulse) d *= 1 - 0.8 * Math.max(0, Math.min(1, (this.sync[k] - 0.55) / 0.35));
+    const src = this.dmgSrc === undefined ? 1 : this.dmgSrc;
+    if (this.inf && this.inf[k] && this.INF.res && this.RT[src]) d *= 1 - this.ires[k * 4 + src];
+    if (this.inf && this.inf[k] && this.INF.frag && this.isCore(k)) d *= 0.6;
+    if (this.inf && this.inf[k]) d *= this.INFT === undefined ? 0.5 : this.INFT;
+    this.hp[k] -= d; this.flash[k] = Math.min(1, this.flash[k] + d * 1.5);
+    if (this.hp[k] <= 0) { this.killSrc = src; this.explode(k, fuel === undefined ? 1 : fuel, streak || 0); }
+  }
+  pushEv(ev) {
+    const n = this.P.n; if (!this.evDue || this.evDue.length !== n) { this.evDue = new Int32Array(n).fill(-1); this.evF = new Float32Array(n); }
+    const q = ev.k; if (this.evDue[q] >= this.frame && this.evF[q] >= ev.fuel * 0.95 && !(ev.heat > 0.3)) return;
+    this.evDue[q] = ev.at; this.evF[q] = Math.max(ev.fuel, this.evDue[q] >= this.frame ? this.evF[q] : 0); this.events.push(ev);
+  }
+  explode(k, fuel, streak) {
+    if (fuel === undefined) fuel = 1;
+    streak = streak || 0;
+    const fNow = this.frame;
+    if (fNow - this.chainLast <= 30) this.chain++; else this.chain = 1;
+    this.chainLast = fNow; this.chainBest = Math.max(this.chainBest, this.chain); this.chainShow = fNow;
+    if (this.chain % 50 === 0) { this.zv += 0.012; this.energy = Math.min(1, this.energy + 0.4); }
+    const cm = Math.min(1, this.chain / 150), sm = Math.min(1, streak / 24);
+    this.sk[k] = Math.max(sm, cm * 0.7);
+    const f = this.frame, P = this.P;
+    const heat = this.pr[k]; this.ce[k] = heat;
+    const nf = Math.min(this.cleanCtx ? 2 : 1.5, fuel * this.FUELDECAY + 0.5 * heat + this.SKF * sm + (this.cleanCtx ? 0.5 : 0));
+    if (this.inf && this.inf[k]) this.infKill(k, this.killSrc === undefined ? 1 : this.killSrc, heat);
+    this.st[k] = 1; this.tx[k] = f; this.hp[k] = 0; this.pr[k] = 0; this.pq[k] = 0; this.dead++; if (this.hk) this.hk[k] = 0;
+    if (this.blightB) this.blightHit(P.u[k], P.v[k], 0.013 * (1 + heat));
+    if (nf < 0.12) return;
+    const hot = !!this.hotCtx;
+    if (P.next[k] >= 0) this.pushEv({ k: P.next[k], at: f + 3, heat: heat, fuel: nf, streak: streak + 1, hot: hot, src: this.killSrc });
+    if (P.prev[k] >= 0) this.pushEv({ k: P.prev[k], at: f + 3, heat: heat, fuel: nf, streak: streak + 1, hot: hot, src: this.killSrc });
+    if (this.mothsT) this.mothsT.forEach((m) => { const dx = m.x - P.u[k], dy = m.y - P.v[k], dd = Math.hypot(dx, dy); if (m.state === 'rest' && dd < 0.035) { m.singe += 0.15; m.hitT = f; m.vx += dx / (dd + 1e-4) * 0.006; m.vy += dy / (dd + 1e-4) * 0.006; for (let q = 0; q < 4; q++) m.fl.push({ ox: (Math.random() - 0.5) * 0.02, oy: (Math.random() - 0.5) * 0.01, t0: f, life: 16 + Math.random() * 14, s: 0.8 + Math.random() * 0.6, vx: (Math.random() - 0.5) * 0.0008 }); } });
+    const clean = !!this.cleanCtx;
+    if (clean) this.flares.push({ u: P.u[k], v: P.v[k], t0: f, kind: 'blast', big: false });
+    if (this.onExplode) this.onExplode(k, heat);
+    const br = (this.BRM || 1) * (0.022 + 0.03 * heat) * (1 + this.SKB * sm + this.CMB * cm) * (clean ? 1.8 : 1);
+    this.forDotsNear(P.u[k], P.v[k], br, (q, dd) => { if (q !== k && P.ring[q] !== P.ring[k] && (hot || !this.wallBlocks(k, q))) this.pushEv({ k: q, at: f + 4 + Math.round(dd * 120), heat: heat * (1 - dd / br), fuel: nf * 0.9, streak: Math.floor(streak * 0.5), hot: hot, src: this.killSrc }); });
+    this.meltAt(P.u[k], P.v[k], 0.3, 1.2);
+    if (this.parts.length < 700) for (let q = 0; q < 2; q++) {
+      const an = Math.random() * 6.2832, sp = 0.002 + Math.random() * 0.004;
+      this.parts.push({ x: P.u[k], y: P.v[k], vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t0: f, life: 24 + Math.random() * 16, c: Math.random() < 0.55 ? '90,240,220' : '255,80,170' });
+    }
+  }
+  fire(s) {
+    const spd = this.CUV * Math.min(2.6, 0.75 + 0.35 * s.amp * s.amp) * this.WS;
+    const fr = { u: s.u, v: s.v, t0: this.frame, amp: s.amp, dir: s.dir, shock: !!s.shock, spd: spd, hard: !!s.hard, hot: !!s.hot, bcn: !!s.bcn, span: s.span || 0.55, tauMul: (s.tm || 1) / this.WS };
+    this.fronts.push(fr);
+    this.spawnReflections(fr);
+    while (this.fronts.filter((q) => !q.refl && !q.bcn).length > 6) { const old = this.fronts.find((q) => !q.refl && !q.bcn); this.fronts = this.fronts.filter((q) => q !== old && q.par !== old); }
+  }
+  spawnReflections(fr) { this.makeReflections(fr).forEach((r) => this.fronts.push(r)); }
+  makeReflections(fr) {
+    const list = [];
+    if (fr.shock || fr.refl) return list;
+    if (!this.noEdgeEcho) [['L', -fr.u, fr.v, 1], ['R', 2 - fr.u, fr.v, 1], ['T', fr.u, -fr.v, 0], ['B', fr.u, 2 - fr.v, 0]].forEach((e) => {
+      const rf = { u: e[1], v: e[2], t0: fr.t0, amp: fr.amp * 0.4, spd: fr.spd, hard: fr.hard, hot: fr.hot, shock: false, refl: { edge: e[0] }, par: fr, tauMul: 0.55 * (fr.tauMul || 1), span: fr.span };
+      if (fr.dir !== undefined) { const ex = Math.cos(fr.dir), ey = Math.sin(fr.dir); rf.dir = e[3] ? Math.atan2(ey, -ex) : Math.atan2(-ey, ex); }
+      list.push(rf);
+    });
+    if (this.obsOn && this.obsOn.mirror && this.mirrors) this.mirrors.forEach((m) => {
+      const ex = m.bx - m.ax, ey = m.by - m.ay, L = Math.hypot(ex, ey), tx = ex / L, ty = ey / L, nx0 = -ty, ny0 = tx, sd = (fr.u - m.ax) * nx0 + (fr.v - m.ay) * ny0;
+      if (Math.abs(sd) < 0.004) return;
+      const rf = { u: fr.u - 2 * sd * nx0, v: fr.v - 2 * sd * ny0, t0: fr.t0, amp: fr.amp * 0.6, spd: fr.spd, hard: fr.hard, hot: fr.hot, shock: false, refl: { mir: m, side: Math.sign(sd) }, par: fr, tauMul: 0.75 * (fr.tauMul || 1), span: fr.span };
+      if (fr.dir !== undefined) { const ux = Math.cos(fr.dir), uy = Math.sin(fr.dir), dt = ux * nx0 + uy * ny0; rf.dir = Math.atan2(uy - 2 * dt * ny0, ux - 2 * dt * nx0); }
+      list.push(rf);
+    });
+    if (!this.walls || !this.walls.length) return list;
+    const dx = fr.u - 0.5, dy = fr.v - 0.5, d = Math.hypot(dx, dy) || 1e-6, nx = dx / d, ny = dy / d;
+    let out = null, inn = null;
+    this.walls.forEach((w) => { if (w.rad > d) { if (!out || w.rad < out.rad) out = w; } else if (!inn || w.rad > inn.rad) inn = w; });
+    [out, inn].forEach((w) => {
+      if (!w) return;
+      const sg = w.rad > d ? 1 : -1, h = Math.abs(w.rad - d);
+      const rf = { u: fr.u + nx * 2 * h * sg, v: fr.v + ny * 2 * h * sg, t0: fr.t0, amp: fr.amp * 0.4, spd: fr.spd, hard: fr.hard, hot: fr.hot, shock: false, refl: { w: w, side: sg }, par: fr, tauMul: 0.55 * (fr.tauMul || 1), span: fr.span };
+      if (fr.dir !== undefined) { const ex = Math.cos(fr.dir), ey = Math.sin(fr.dir), dt = ex * nx + ey * ny; rf.dir = Math.atan2(ey - 2 * dt * ny, ex - 2 * dt * nx); }
+      list.push(rf);
+    });
+    return list;
+  }
+  tau(fr) { return (fr.dir !== undefined ? 240 : 170) * (fr.tauMul || 1); }
+  strength(fr, f) {
+    const age = f - fr.t0, r = age * fr.spd;
+    return { r: r, s: fr.amp * Math.exp(-age / this.tau(fr)) / Math.sqrt(1 + r * (fr.dir !== undefined ? 3 : 9)) };
+  }
+  inSpan(fr, x, y) {
+    if (fr.dir !== undefined) { let a = Math.atan2(y - fr.v, x - fr.u) - fr.dir; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) >= (fr.span || 0.55)) return false; }
+    if (!fr.refl) return true;
+    if (fr.refl.edge) return x >= 0 && x <= 1 && y >= 0 && y <= 1;
+    if (fr.refl.mir) {
+      if (!this.obsOn.mirror) return false;
+      const m = fr.refl.mir, ex = m.bx - m.ax, ey = m.by - m.ay, L = Math.hypot(ex, ey), nx0 = -ey / L, ny0 = ex / L, sd = (x - m.ax) * nx0 + (y - m.ay) * ny0;
+      if (Math.sign(sd) !== fr.refl.side || x < 0 || x > 1 || y < 0 || y > 1) return false;
+      const rx = x - fr.u, ry = y - fr.v, den = rx * ey - ry * ex; if (Math.abs(den) < 1e-9) return false;
+      const qx = m.ax - fr.u, qy = m.ay - fr.v, t = (qx * ry - qy * rx) / den, s2 = (qx * ey - qy * ex) / den;
+      return t >= 0 && t <= 1 && s2 >= 0 && s2 <= 1;
+    }
+    const w = fr.refl.w, rr = Math.hypot(x - 0.5, y - 0.5);
+    if (fr.refl.side > 0 ? rr > w.rad : rr < w.rad) return false;
+    const ax = fr.u - 0.5, ay = fr.v - 0.5, bx = x - fr.u, by = y - fr.v, A2 = bx * bx + by * by;
+    if (A2 < 1e-12) return false;
+    const B2 = 2 * (ax * bx + ay * by), C2 = ax * ax + ay * ay - w.rad * w.rad, disc = B2 * B2 - 4 * A2 * C2;
+    if (disc < 0) return false;
+    const sq = Math.sqrt(disc); let t = (-B2 - sq) / (2 * A2); if (t < 0 || t > 1) t = (-B2 + sq) / (2 * A2);
+    if (t < 0 || t > 1) return false;
+    const gc = w.gc + this.om[w.r0] * this.rotT;
+    return Math.abs(this.wrapA(Math.atan2(ay + t * by, ax + t * bx) - gc)) > w.gh;
+  }
+  computeSparks() {
+    const f = this.frame, out = [], F = this.fronts.map((fr) => Object.assign({ fr: fr }, this.strength(fr, f)));
+    this.fronts = this.fronts.filter((fr, i) => F[i].s > 0.02 && F[i].r < 1.5);
+    this.fs = F.filter((A) => A.s > 0.02 && A.r < 1.5);
+    for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
+      const A = F[i], B = F[j], s = Math.sqrt(A.s * B.s);
+      if (s < 0.03 || A.fr.par === B.fr || B.fr.par === A.fr) continue;
+      const dx = B.fr.u - A.fr.u, dy = B.fr.v - A.fr.v, dd = Math.hypot(dx, dy);
+      if (dd < 1e-4) continue;
+      for (let sub = 0; sub < 4; sub++) {
+        const ra = A.r - sub * 0.25 * A.fr.spd, rb = B.r - sub * 0.25 * B.fr.spd;
+        if (ra <= 0 || rb <= 0 || dd > ra + rb || dd < Math.abs(ra - rb)) continue;
+        const a = (ra * ra - rb * rb + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, ra * ra - a * a));
+        const mx = A.fr.u + a * dx / dd, my = A.fr.v + a * dy / dd, ox = -h * dy / dd, oy = h * dx / dd;
+        [[mx + ox, my + oy], [mx - ox, my - oy]].forEach((q) => {
+          if (q[0] < 0 || q[0] > 1 || q[1] < 0 || q[1] > 1) return;
+          if (!this.inSpan(A.fr, q[0], q[1]) || !this.inSpan(B.fr, q[0], q[1])) return;
+          out.push({ u: q[0], v: q[1], s: Math.min(1.2, s), vis: sub === 0, hard: A.fr.hard || B.fr.hard, det: A.fr.hard && B.fr.hard });
+        });
+      }
+    }
+    F.forEach((A) => {
+      if (!A.fr.shock || A.s < 0.06) return;
+      for (let k = 0; k < 56; k++) { const an = k / 56 * 6.2832, x = A.fr.u + Math.cos(an) * A.r, y = A.fr.v + Math.sin(an) * A.r; if (x > 0 && x < 1 && y > 0 && y < 1) out.push({ u: x, v: y, s: A.s * 0.5, shock: true, vis: true }); }
+    });
+    if (this.extraSparks && this.extraSparks.length) { out.push(...this.extraSparks); this.extraSparks = []; }
+    this.sparks = out;
+    if (this.aid && this.aid.trail) { const f2 = this.frame; this.trailP = (this.trailP || []).filter((q) => f2 - q.t < 70); out.forEach((q) => { if (q.vis && !q.shock) this.trailP.push({ u: q.u, v: q.v, t: f2, s: q.s }); }); if (this.trailP.length > 2500) this.trailP.splice(0, this.trailP.length - 2500); }
+  }
+  trigger(m) {
+    const k = m.kind, f = this.frame;
+    this.flares.push({ u: m.u, v: m.v, t0: f, kind: 'moth', hue: this.KINDS[k].hue, big: true });
+    this.zv += 0.018; this.energy = Math.min(1, this.energy + 0.8);
+    if (k === 'ember') this.forDotsNear(m.u, m.v, 0.06, (q, d) => this.damage(q, 1.4 * (1 - d / 0.09)));
+    if (k === 'prism') this.emitters.push({ u: m.u, v: m.v, left: 3, next: f + 10 });
+    if (k === 'echo') this.echo += 3;
+    if (k === 'gold') this.fire({ u: m.u, v: m.v, amp: 1.2, shock: true });
+    if (k === 'frost') for (let r = 0; r < 6; r++) {
+      const an = r * Math.PI / 3 + Math.random() * 0.3;
+      for (let s = 0; s < 30; s++) this.forDotsNear(m.u + Math.cos(an) * s * 0.012, m.v + Math.sin(an) * s * 0.012, 0.012, (q) => this.damage(q, 1.2));
+    }
+  }
+  stepDots() {
+    const f = this.frame, P = this.P, n = P.n, G = this.G;
+    if (this.obj !== 'clear') this.sparks.forEach((s) => {
+      if (!s.det || s.s < 0.12) return;
+      this.hearts.forEach((h) => { if (h.alive && Math.hypot(P.u[h.k] - s.u, P.v[h.k] - s.v) < 0.06) { const w = this.pr[h.k]; if (w >= 0.2) { h.hp -= s.s * 1.5 * w; h.hitT = f; } } });
+      if (this.blightB) this.blightHit(s.u, s.v, 0.004 * s.s);
+      this.mothsT.forEach((m) => { if (m.state === 'rest' && Math.hypot(m.x - s.u, m.y - s.v) < 0.03) { m.state = 'dead'; m.t = f; m.singe = 1.2; m.vx += (m.x - s.u) * 0.2; m.vy -= 0.002; } });
+    });
+    this.sparks.forEach((s) => this.forDotsNear(s.u, s.v, 0.022, (k, d) => {
+      if (this.st[k] !== 0 || this.P.stone[k] || P.damp[k]) return;
+      this.lt[k] = this.frame;
+      const fall = 1 - d / 0.027;
+      if (s.det && !s.shock) {
+        if (s.s >= 0.12) { this.cleanCtx = this.pr[k] >= 0.85; this.dmgSrc = 2; this.damage(k, (0.25 + 1.6 * this.pr[k]) * Math.min(1.5, s.s * 2.2) * fall); this.cleanCtx = false; this.dmgSrc = undefined; }
+        return;
+      }
+      if (s.s >= 0.04 || s.shock) this.prime(k, (s.shock ? 0.08 : this.CH_GAIN * Math.min(1, s.s * 1.6)) * fall);
+    }));
+    if (this.events.length) {
+      const keep = [];
+      for (let q = 0; q < this.events.length; q++) { const ev = this.events[q]; if (f >= ev.at) { if (this.st[ev.k] === 0) { const fu = ev.fuel === undefined ? 1 : ev.fuel; this.hotCtx = !!ev.hot; this.dmgSrc = ev.src === undefined ? 1 : ev.src; this.damage(ev.k, this.SINGE * fu + 2.4 * this.pr[ev.k] * Math.min(1, fu) + this.HEATB * (ev.heat || 0) * fu, fu, ev.streak || 0); this.hotCtx = false; } } else keep.push(ev); }
+      this.events = keep; this.dmgSrc = undefined;
+    }
+    const FS = this.fs || [];
+    for (let q = 0; q < FS.length; q++) {
+      const A = FS[q]; if (A.r <= 0.004 || A.s < 0.03 || A.fr.shock) continue;
+      const fr = A.fr, s = Math.min(1.4, A.s), band = 0.026, cnt = Math.max(16, Math.round(A.r * 160));
+      const seen = this._seen || (this._seen = new Int32Array(P.n)); const stamp = (this._stamp = (this._stamp || 0) + 1);
+      for (let c = 0; c < cnt; c++) {
+        const an = c / cnt * 6.2832, cx = fr.u + Math.cos(an) * A.r, cy = fr.v + Math.sin(an) * A.r;
+        if (cx < -0.03 || cx > 1.03 || cy < -0.03 || cy > 1.03 || !this.inSpan(fr, cx, cy)) continue;
+        this.forDotsNear(cx, cy, band, (k) => {
+          if (seen[k] === stamp || this.st[k] !== 0 || P.stone[k] || P.damp[k]) return; seen[k] = stamp;
+          const d = Math.hypot(P.u[k] - fr.u, P.v[k] - fr.v) - A.r, gg = Math.exp(-(d / 0.012) * (d / 0.012));
+          if (this.mods && this.mods.pulse) this.ph[k] += (Math.random() - 0.5) * 6 * Math.min(1, s * gg * 2);
+          if (this.COND > 0 && P.layout === 'rings' && s * gg > 0.12) { const rg = P.ring[k]; if (!fr.cr) fr.cr = new Set(); if (!fr.cr.has(rg)) { fr.cr.add(rg); const a0 = P.a[k] - (this.ringRot ? this.ringRot[rg] || 0 : 0), cs = s * this.COND; for (const dr of [1, -1]) this.condP.push({ ring: rg, a: a0, dir: dr, s: cs, hard: fr.hard, hot: fr.hot, trav: 0 }); } }
+          const hi = this.hIdx ? this.hIdx[k] : -1;
+          if (hi >= 0) { const h = this.hearts[hi]; if (!fr.hard) this.prime(k, 0.12 * s * gg); else if (h.alive && this.pr[k] >= 0.5) { h.hp -= 0.25 * s * gg * this.pr[k]; h.hitT = this.frame; } }
+          if (fr.hard) { if (fr.hot) { this.hotCtx = true; this.damage(k, this.HDMG * s * s * gg * (0.45 + 1.6 * this.pr[k])); this.hotCtx = false; } else if (this.pr[k] >= (this.LONE_TH || 0.95)) this.damage(k, this.HDMG * s * gg * 3); }
+          else { this.prime(k, (this.WGAIN + this.FEED * this.pr[k]) * s * gg); this.lt[k] = this.frame; }
+        });
+      }
+    }
+    for (let k = 0; k < n; k++) {
+      const pk = this.pr[k]; if (pk <= 0.45 || this.st[k] !== 0) continue;
+      const tgt = Math.min(0.6, pk - 0.15);
+      for (let side = 0; side < 2; side++) { const q = side ? P.prev[k] : P.next[k]; if (q < 0 || this.st[q] !== 0 || P.stone[q]) continue; if (this.pq[q] < tgt) { this.prime(q, Math.min(0.01, tgt - this.pq[q]), this.pt[k]); this.lt[q] = f; } }
+    }
+    this.hole.fill(0);
+    let gone = 0;
+    for (let k = 0; k < n; k++) {
+      const st = this.st[k];
+      this.flash[k] *= 0.9;
+      if (st === 0) { if (this.hp[k] < 1) this.hp[k] = Math.min(1, this.hp[k] + this.HEAL); if (this.pq[k] > 0) { const x = (f - this.pt[k]) / this.lifeOf(k); if (x >= 1) { this.pq[k] = 0; this.pr[k] = 0; } else { const pk = this.PEAK; this.pr[k] = this.pq[k] * (pk > 0.001 && x < pk ? (x / pk) * (x / pk) : 1 - (x - pk) / (1 - pk)); } } else this.pr[k] = 0; }
+      else {
+        gone++; this.hole[P.cell[k]] += 1;
+        if (st === 1 && f - this.tx[k] > 22) this.st[k] = 2;
+        else if (st === 2 && this.done < 0 && f - this.tx[k] > this.RESPAWN) { this.st[k] = 0; this.hp[k] = 0.2; if (this.imm && this.obj === 'infection') this.imm[k] = f + this.SCAR; this.pr[k] = 0; this.pq[k] = 0; this.dead--; this.hk[k] = 0; if (this.ph) { this.ph[k] = Math.random() * 6.2832; this.sync[k] = 0; } if (P.layout === 'rings') { P.a[k] = this.relaxTarget(k); P.u[k] = 0.5 + Math.cos(P.a[k]) * P.rad[k]; P.v[k] = 0.5 + Math.sin(P.a[k]) * P.rad[k]; } else { P.u[k] = P.u0[k]; P.v[k] = P.v0[k]; } P.pu[k] = P.u[k]; P.pv[k] = P.v[k]; }
+      }
+    }
+    for (let c = 0; c < G * G; c++) if (this.cellCount[c]) this.hole[c] /= this.cellCount[c];
+    this.noise = (this.noise || 0) * 0.985;
+    const nz = Math.round(Math.max(0, this.noise - 0.35) * 5);
+    if (nz > 0 && this.done < 0) for (let k = 0; k < n; k++) if (this.st[k] === 2) this.tx[k] -= nz;
+    if (this.mods && this.mods.regrow) {
+      const GK = this.gk, rate = 0.0045 * (1 + 2 * Math.max(0, this.noise - 0.35));
+      for (let k = 0; k < n; k++) {
+        if (this.st[k] !== 2) { GK[k] = 0; continue; }
+        let dead = 0, tot = 0, q = k;
+        for (let s2 = 0; s2 < 4; s2++) { q = P.next[q]; if (q < 0 || q === k) break; tot++; if (this.st[q] !== 0 || P.stone[q]) dead++; }
+        q = k; for (let s2 = 0; s2 < 4; s2++) { q = P.prev[q]; if (q < 0 || q === k) break; tot++; if (this.st[q] !== 0 || P.stone[q]) dead++; }
+        const e = tot ? dead / tot : 1;
+        GK[k] = e > 0.5 ? Math.min(1, GK[k] + rate * (e - 0.4) / 0.6) : Math.max(0, GK[k] - 0.006);
+        if (GK[k] > 0.35 && this.done < 0 && this.hz[k] !== 2) this.tx[k] -= Math.round(12 * (GK[k] - 0.35) / 0.65);
+      }
+    }
+    this.cleared = gone / Math.max(1, n - (this.nStone || 0)); this.best = Math.max(this.best, this.cleared);
+    this.parts = this.parts.filter((q) => { q.x += q.vx; q.y += q.vy; q.vx *= 0.95; q.vy *= 0.95; return f - q.t0 < q.life; });
+  }
+  revive(k, d, bit) {
+    if (this.st[k] !== 2 || this.done >= 0 || this.frame - this.tx[k] < 40) return;
+    if (this.hz && this.hz[k] === 2) return;
+    bit = bit || 1; if (this.hk[k] & bit) return;
+    const first = !this.hk[k]; this.hk[k] |= bit;
+    const f = this.frame, due = this.tx[k] + this.RESPAWN;
+    if (first || due > f + d) this.tx[k] = Math.min(this.tx[k], f - this.RESPAWN + d);
+    else this.tx[k] -= Math.ceil((due - f) * 0.55);
+  }
+  regFieldK(k) {
+    const M = this.mods || {}, b = this.hk[k], nb = (b & 1) + ((b >> 1) & 1) + ((b >> 2) & 1);
+    if (M.regrow) return this.gk[k];
+    return Math.max(M.turing ? this.regField(this.P.u[k], this.P.v[k]) : 0, nb ? 0.3 + 0.35 * (nb - 1) : 0);
+  }
+  regField(u, v) {
+    const M = this.mods || {};
+    if (M.turing) { const TG = this.TG, i = Math.max(0, Math.min(TG - 1, Math.floor(u * TG))), j = Math.max(0, Math.min(TG - 1, Math.floor(v * TG))); return this.tsrc[j * TG + i] ? 0 : Math.max(0, Math.min(1, (this.tv[j * TG + i] - 0.1) / 0.15)); }
+    return 0;
+  }
+  stepCond() {
+    const P = this.P, f = this.frame, RR = this.RR || 34, out = [];
+    if (this.condP.length > 260) this.condP.splice(0, this.condP.length - 260);
+    for (const c of this.condP) {
+      const rad = c.ring / RR * 0.72, w = (this.CSPD || 0.013) / Math.max(0.03, rad);
+      c.a += c.dir * w; c.trav += w; c.s *= this.CDEC || 0.985;
+      const wa = c.a + (this.ringRot ? this.ringRot[c.ring] || 0 : 0), u = 0.5 + Math.cos(wa) * rad, v = 0.5 + Math.sin(wa) * rad;
+      c.u = u; c.v = v;
+      if (c.s < 0.035 || c.trav > 6.2832) continue;
+      c.off = u < 0.005 || u > 0.995 || v < 0.005 || v > 0.995;
+      if (c.off) { out.push(c); continue; }
+      let any = false;
+      this.forDotsNear(u, v, 0.016, (k) => {
+        if (P.ring[k] !== c.ring || this.st[k] !== 0 || P.stone[k]) return; any = true;
+        if (c.hard) { if (this.pr[k] >= (this.LONE_TH || 0.95) * 0.8) { this.dmgSrc = 3; this.damage(k, c.s * 1.2); this.dmgSrc = undefined; } else this.prime(k, 0.05 * c.s); }
+        else { this.prime(k, 0.16 * c.s); this.lt[k] = f; }
+      });
+      if (!any) continue;
+      if (this.onCondHit) this.onCondHit(u, v, c.s, c.hard);
+      out.push(c);
+    }
+    for (let i = 0; i < out.length; i++) for (let j = i + 1; j < out.length; j++) { const a = out[i], b = out[j]; if (a.ring !== b.ring || a.dir === b.dir || a.met || b.met || a.off || b.off) continue; if (Math.hypot(a.u - b.u, a.v - b.v) < 0.014) { a.met = b.met = true; (this.extraSparks = this.extraSparks || []).push({ u: a.u, v: a.v, s: Math.min(1.2, Math.sqrt(a.s * b.s) * 1.5), vis: true, hard: a.hard || b.hard, det: a.hard && b.hard }); } }
+    this.condP = out;
+  }
+  initInfection() {
+    const P = this.P, n = P.n;
+    this.inf = new Uint8Array(n); this.ires = new Float32Array(n * 4); this.infT = new Int32Array(n); this.weak = new Uint8Array(n); this.comp = new Int32Array(n); this.capt = new Uint8Array(n); this.capQ = []; this.imm = new Int32Array(n); this.lib = new Int32Array(n); this.libS = 0; this.captures = 0; this.spores = []; this.cps = []; this.infN = 0; this.ikR = 0; this.lastCP = -99; this.infPeak = 0; this.infStarted = false;
+    this.onS = new Uint8Array(n); this.onN = 0;
+    for (let k = 0; k < n; k++) if (!P.stone[k] && P.u[k] > 0.01 && P.u[k] < 0.99 && P.v[k] > 0.01 && P.v[k] < 0.99) { this.onS[k] = 1; this.onN++; }
+    if (this.obj !== 'infection') return;
+    const an = Math.random() * 6.2832, rr = 0.04 + Math.random() * 0.08, cu = 0.5 + Math.cos(an) * rr, cv = 0.5 + Math.sin(an) * rr;
+    const sh = this.makeShape(this.SHAPE);
+    for (let k = 0; k < P.n; k++) if (this.onS[k] && sh(P.u[k] - cu, P.v[k] - cv)) this.infectDot(k, null);
+    this.blob = { state: 'calm', t: this.frame + 300, dir: 0, cu: cu, cv: cv, rad: 0.1, dmg: new Float32Array(16), last: -999, surges: 0 };
+    this.infStarted = true;
+  }
+  infectDot(k, par) {
+    if (this.inf[k] || !this.onS[k]) return false;
+    const P = this.P;
+    if (this.st[k] === 1) return false;
+    if (this.st[k] === 2 && this.INF.enc) return false;
+    if (this.imm[k] > this.frame) return false;
+    if (this.st[k] === 2) {
+      this.st[k] = 0; this.dead--; this.hk[k] = 0;
+      if (P.layout === 'rings') { P.a[k] = this.relaxTarget(k); P.u[k] = 0.5 + Math.cos(P.a[k]) * P.rad[k]; P.v[k] = 0.5 + Math.sin(P.a[k]) * P.rad[k]; }
+      P.pu[k] = P.u[k]; P.pv[k] = P.v[k];
+    }
+    this.inf[k] = 1; this.hp[k] = 1; this.pq[k] = 0; this.pr[k] = 0; this.infN++; this.infT[k] = this.frame; this.weak[k] = 0; this.capt[k] = 0;
+    if (par) for (let j = 0; j < 4; j++) { const cap = j === 2 ? 0.5 : 0.85; this.ires[k * 4 + j] = Math.max(0, Math.min(cap, par[j] + (Math.random() - 0.5) * 0.04)); }
+    else for (let j = 0; j < 4; j++) this.ires[k * 4 + j] = 0;
+    return true;
+  }
+  infKill(k, src, heat) {
+    const P = this.P, f = this.frame;
+    this.inf[k] = 0; this.infN--; this.ikR += 1;
+    if (this.blob) { const B = this.blob, bi = ((Math.round(Math.atan2(P.v[k] - B.cv, P.u[k] - B.cu) / 6.2832 * 16) % 16) + 16) % 16; B.dmg[bi] += 1; }
+    const res = [this.ires[k * 4], this.ires[k * 4 + 1], this.ires[k * 4 + 2], this.ires[k * 4 + 3]];
+    if (this.INF.res) {
+      const Dn = this.DENS || 1, LR = (src === 2 ? 0.02 : 0.05) / Dn, cap = src === 2 ? 0.5 : 0.85;
+      this.forDotsNear(P.u[k], P.v[k], 0.075, (q, d) => {
+        if (!this.inf[q] || q === k) return; const w = 1 - d / 0.075, i = q * 4;
+        if (this.RT[src]) this.ires[i + src] = Math.min(cap, this.ires[i + src] + LR * w);
+        if (this.RT[0] && heat > 0.3 && src !== 0) this.ires[i] = Math.min(0.85, this.ires[i] + 0.025 * w / Dn);
+      });
+    }
+    const coreK = this.INF.frag && this.isCore(k);
+    if (this.INF.spore && this.P.layout === 'rings' && this.spores.length < 30 && Math.random() < (0.015 + 0.12 * Math.min(1, this.ikR / (40 * (this.DENS || 1))) + (coreK ? 0.4 : 0)) / (this.DENS || 1)) {
+      const rg = P.ring[k];
+      this.spores.push({ ring: rg, a: P.a[k] - (this.ringRot ? this.ringRot[rg] || 0 : 0), dir: Math.random() < 0.5 ? 1 : -1, left: 0.8 + Math.random() * 2.2, res: res, t0: f, u: P.u[k], v: P.v[k] });
+    }
+    if (this.INF.cp && f - this.lastCP > 18) { this.cps.push({ u: P.u[k], v: P.v[k], t0: f }); this.lastCP = f; }
+  }
+  stepInfection() {
+    const P = this.P, n = P.n, f = this.frame;
+    this.ikR *= 0.97;
+    if (this.done >= 0 || this.lost >= 0) return;
+    const sD = Math.sqrt(this.DENS || 1), p = 0.003 * sD * (this.SPREAD === undefined ? 1 : this.SPREAD), tmp = this._nb || (this._nb = []), nbR = 0.034 / sD;
+    const B = this.blob; this.stepBlob(); const surge = B && B.state === 'surge', cdx = B ? Math.cos(B.dir) : 0, cdy = B ? Math.sin(B.dir) : 0;
+    const par = [0, 0, 0, 0];
+    for (let k = 0; k < n; k++) {
+      if (!this.inf[k] || this.st[k] !== 0 || this.capt[k] || (this.weak[k] && this.INF.frag)) continue;
+      let fwd = false;
+      if (surge && B.tu !== undefined) fwd = Math.hypot(P.u[k] - B.tu, P.v[k] - B.tv) < B.tw;
+      if (Math.random() > (fwd ? p * 45 : p * 1.2)) continue;
+      const tipR = 0.042 / sD; let q = -1;
+      if (!fwd) { const fr0 = this.fracInf(k, tipR); if (Math.random() > Math.min(1, (1 - fr0) * (1 - fr0) * 2.2)) continue; }
+      if (fwd) { tmp.length = 0; let best = -1, bp = -9; this.forDotsNear(P.u[k], P.v[k], nbR * 1.2, (m) => { if (m === k || this.inf[m]) return; const pr = (P.u[m] - P.u[k]) * cdx + (P.v[m] - P.v[k]) * cdy + Math.random() * 0.004; if (pr > bp) { bp = pr; best = m; } }); q = best; }
+      else if (Math.random() < 0.35) q = Math.random() < 0.5 ? P.next[k] : P.prev[k];
+      else { tmp.length = 0; this.forDotsNear(P.u[k], P.v[k], nbR, (m) => { if (m !== k && !this.inf[m] && P.ring[m] !== P.ring[k]) tmp.push(m); }); if (tmp.length) { let bf = 9; for (let tr = 0; tr < 3; tr++) { const m = tmp[Math.floor(Math.random() * tmp.length)]; if (this.wallBlocks(k, m)) continue; const fm = this.fracInf(m, tipR); if (fm < bf) { bf = fm; q = m; } } } }
+      if (q < 0 || P.stone[q] || this.inf[q]) continue;
+      for (let j = 0; j < 4; j++) par[j] = this.ires[k * 4 + j];
+      this.infectDot(q, par);
+    }
+    if (f % 4 === 0) this.stepTension();
+    if (f % 30 === 0) for (let i = 0; i < this.ires.length; i++) this.ires[i] *= 0.985;
+    if (f % 30 === 0) { if (this.INF.frag || this.INF.enc) this.findFragments(); if (!this.INF.frag) this.weak.fill(0); }
+    if (this.capQ.length) this.capQ = this.capQ.filter((c) => { if (c.at > f) return true; const k = c.k; if (this.inf[k] && this.st[k] === 0) { this.inf[k] = 0; this.infN--; this.st[k] = 2; this.tx[k] = f - 30; this.dead++; this.hp[k] = 0; this.pq[k] = 0; this.pr[k] = 0; } this.capt[k] = 0; return false; });
+    if (this.INF.frag) for (let k = 0; k < n; k++) if (this.weak[k] && this.inf[k] && this.st[k] === 0 && Math.random() < 0.005) { this.inf[k] = 0; this.infN--; this.st[k] = 2; this.tx[k] = f - 30; this.dead++; this.hp[k] = 0; this.pq[k] = 0; this.pr[k] = 0; }
+    const RR = this.RR || 34;
+    this.spores = this.spores.filter((sp) => {
+      const rad = sp.ring / RR * 0.72, w = 0.006 / Math.max(0.03, rad);
+      sp.a += sp.dir * w; sp.left -= w;
+      const wa = sp.a + (this.ringRot ? this.ringRot[sp.ring] || 0 : 0); sp.u = 0.5 + Math.cos(wa) * rad; sp.v = 0.5 + Math.sin(wa) * rad;
+      if (sp.left > 0) return true;
+      if (sp.u < 0.02 || sp.u > 0.98 || sp.v < 0.02 || sp.v > 0.98) return sp.left > -6.3;
+      let best = -1, bd = 0.03;
+      this.forDotsNear(sp.u, sp.v, 0.03, (m, d) => { if (P.ring[m] === sp.ring && !P.stone[m] && !this.inf[m] && this.st[m] !== 1 && this.onS[m] && d < bd) { bd = d; best = m; } });
+      if (best < 0) return sp.left > -1;
+      this.infectDot(best, sp.res); if (P.next[best] >= 0 && !P.stone[P.next[best]]) this.infectDot(P.next[best], sp.res); if (P.prev[best] >= 0 && !P.stone[P.prev[best]]) this.infectDot(P.prev[best], sp.res);
+      this.flares.push({ u: sp.u, v: sp.v, t0: f, kind: 'moth', hue: 130, big: false });
+      return false;
+    });
+    this.cps = this.cps.filter((c) => {
+      const age = f - c.t0; if (age > 26) return false;
+      const r = 0.13 * age / 26;
+      this.forDotsNear(c.u, c.v, r, (k, d) => { if (d > r - 0.026 && this.st[k] === 0) { this.pq[k] *= 0.1; this.pr[k] *= 0.1; } });
+      return true;
+    });
+    const cov = this.infN / Math.max(1, this.onN); this.infPeak = Math.max(this.infPeak, cov);
+    if (!this.demo && this.lost < 0 && cov >= this.LOSE) { this.lost = f; this.press = null; }
+    if (!this.demo && this.infStarted && this.infN <= 0 && this.spores.length === 0 && this.lost < 0) this.win();
+  }
+  isCore(k) { return this.frame - this.infT[k] > this.CORE_AGE; }
+  makeShape(force) {
+    const KINDS = ['octopus', 'spiral', 'starfish', 'coral', 'crescent'], kind = force || KINDS[Math.floor(Math.random() * KINDS.length)], rot = Math.random() * 6.2832, TAU = 6.2832;
+    this.shapeName = kind;
+    const wrap = (a) => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
+    if (kind === 'octopus') {
+      const N = 5 + Math.floor(Math.random() * 4), arms = [];
+      for (let i = 0; i < N; i++) arms.push({ a: rot + i * TAU / N + (Math.random() - 0.5) * 0.4, L: 0.17 + Math.random() * 0.12, curl: (Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 5) });
+      return (x, y) => { const r = Math.hypot(x, y), t = Math.atan2(y, x); if (r < 0.06) return true;
+        for (const A of arms) { if (r > A.L) continue; const w = 0.034 * (1 - 0.6 * r / A.L) + 0.006, ca = A.a + A.curl * r * r; if (r * Math.abs(wrap(t - ca)) < w) return true; } return false; };
+    }
+    if (kind === 'spiral') {
+      const turns = 1.5 + Math.random() * 0.5, Rm = 0.24, b = Rm / (TAU * turns), dir = Math.random() < 0.5 ? 1 : -1;
+      return (x, y) => { const r = Math.hypot(x, y); if (r < 0.045) return true; if (r > Rm) return false; const t = wrap(dir * (Math.atan2(y, x) - rot));
+        for (let m = 0; m < 4; m++) { const th = (t < 0 ? t + TAU : t) + m * TAU, rs = b * th; if (rs > Rm) break; const w = 0.034 * (1 - 0.55 * rs / Rm) + 0.008; if (Math.abs(r - rs) < w) return true; } return false; };
+    }
+    if (kind === 'starfish') {
+      const N = 5 + Math.floor(Math.random() * 2), R0 = 0.2 + Math.random() * 0.05;
+      return (x, y) => { const r = Math.hypot(x, y), t = Math.atan2(y, x) - rot, c = Math.cos(N * t); return r < R0 * (0.22 + 0.78 * Math.pow(Math.max(0, c), 3)) || r < 0.065; };
+    }
+    if (kind === 'coral') {
+      const segs = [];
+      const grow = (x, y, a, L, w, d) => { const x2 = x + Math.cos(a) * L, y2 = y + Math.sin(a) * L; segs.push([x, y, x2, y2, w]); if (d <= 0) return; const sp = 0.6 + Math.random() * 0.4; grow(x2, y2, a - sp, L * (0.68 + Math.random() * 0.15), w * 0.78, d - 1); grow(x2, y2, a + sp, L * (0.68 + Math.random() * 0.15), w * 0.78, d - 1); };
+      grow(0, 0, rot, 0.11, 0.027, 3); grow(0, 0, rot + Math.PI + (Math.random() - 0.5) * 0.6, 0.09, 0.025, 2);
+      return (x, y) => { for (const g of segs) { const dx = g[2] - g[0], dy = g[3] - g[1], L2 = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((x - g[0]) * dx + (y - g[1]) * dy) / L2)), px = g[0] + dx * t - x, py = g[1] + dy * t - y; if (px * px + py * py < g[4] * g[4]) return true; } return Math.hypot(x, y) < 0.05; };
+    }
+    const R0 = 0.15 + Math.random() * 0.04, span = 1.8 + Math.random() * 0.8;
+    return (x, y) => { const r = Math.hypot(x, y), t = wrap(Math.atan2(y, x) - rot); return Math.abs(t) < span && Math.abs(r - R0) < 0.045 * (1 - 0.5 * Math.abs(t) / span) + 0.012; };
+  }
+  fracInf(k, rad) {
+    const P = this.P; let a = 0, t = 0;
+    this.forDotsNear(P.u[k], P.v[k], rad, (m) => { if (m === k || P.stone[m] || this.st[m] === 1) return; t++; if (this.inf[m] && this.st[m] === 0) a++; });
+    return t ? a / t : 0;
+  }
+  stepTension() {
+    if (this.TENSION === 0) return;
+    const P = this.P, n = P.n, f = this.frame, rad = 0.042 / Math.sqrt(this.DENS || 1), off = f % 3;
+    let bank = this.tBank || 0;
+    for (let k = off; k < n; k += 3) {
+      if (!this.inf[k] || this.st[k] !== 0 || this.capt[k]) continue;
+      const fr = this.fracInf(k, rad);
+      if (fr < 0.2 && f - this.infT[k] > 120) { this.inf[k] = 0; this.infN--; bank++; this.flash[k] = Math.max(this.flash[k], 0.25); }
+    }
+    if (bank > 0) {
+      const cand = [];
+      for (let k = off; k < n && cand.length < 400; k += 3) {
+        if (this.inf[k] || this.st[k] !== 0 || P.stone[k] || !this.onS[k] || this.imm[k] > f) continue;
+        const fr = this.fracInf(k, rad); if (fr > 0.68) cand.push([fr, k]);
+      }
+      cand.sort((a, b) => b[0] - a[0]);
+      for (let i = 0; i < cand.length && bank > 0; i++) { if (this.infectDot(cand[i][1], null)) bank--; }
+    }
+    this.tBank = Math.min(bank, 200);
+  }
+  drawBody(g, W) {
+    if (this.obj !== 'infection' || !this.infN || this.BODY === 0) return;
+    const P = this.P, n = P.n, N = 84, h = 1 / N, D = this.DENS || 1, R = 0.032 / Math.sqrt(D / 2), R2 = R * R, T = 1.25;
+    const F = this._fld && this._fld.length === (N + 1) * (N + 1) ? this._fld : (this._fld = new Float32Array((N + 1) * (N + 1)));
+    F.fill(0);
+    const rc = Math.ceil(R / h);
+    for (let k = 0; k < n; k++) {
+      if (!this.inf[k] || this.st[k] !== 0) continue;
+      const u = P.u[k], v = P.v[k], ci = Math.round(u * N), cj = Math.round(v * N);
+      for (let j = cj - rc; j <= cj + rc; j++) { if (j < 0 || j > N) continue; const dy = j * h - v;
+        for (let i = ci - rc; i <= ci + rc; i++) { if (i < 0 || i > N) continue; const dx = i * h - u, d2 = dx * dx + dy * dy; if (d2 >= R2) continue; const w = 1 - d2 / R2; F[j * (N + 1) + i] += w * w; } }
+    }
+    const fill = new Path2D(), line = new Path2D(), S = W * h;
+    const lerp = (a, b) => (T - a) / (b - a);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const a = F[j * (N + 1) + i], b = F[j * (N + 1) + i + 1], c = F[(j + 1) * (N + 1) + i + 1], d = F[(j + 1) * (N + 1) + i];
+      const cs = (a > T ? 8 : 0) | (b > T ? 4 : 0) | (c > T ? 2 : 0) | (d > T ? 1 : 0);
+      if (!cs) continue;
+      const x = i * S, y = j * S;
+      if (cs === 15) { fill.rect(x, y, S + 0.5, S + 0.5); continue; }
+      const top = [x + S * lerp(a, b), y], rgt = [x + S, y + S * lerp(b, c)], bot = [x + S * lerp(d, c), y + S], lft = [x, y + S * lerp(a, d)];
+      const A = [x, y], B = [x + S, y], C = [x + S, y + S], Dd = [x, y + S];
+      const polys = { 1: [[lft, bot, Dd]], 2: [[bot, rgt, C]], 3: [[lft, rgt, C, Dd]], 4: [[top, B, rgt]], 5: [[lft, top, B, rgt, bot, Dd]], 6: [[top, B, C, bot]], 7: [[lft, top, B, C, Dd]], 8: [[A, top, lft]], 9: [[A, top, bot, Dd]], 10: [[A, top, rgt, C, bot, lft]], 11: [[A, top, rgt, C, Dd]], 12: [[A, B, rgt, lft]], 13: [[A, B, rgt, bot, Dd]], 14: [[A, B, C, bot, lft]] };
+      const segs = { 1: [[lft, bot]], 2: [[bot, rgt]], 3: [[lft, rgt]], 4: [[top, rgt]], 5: [[lft, top], [rgt, bot]], 6: [[top, bot]], 7: [[lft, top]], 8: [[top, lft]], 9: [[top, bot]], 10: [[top, rgt], [bot, lft]], 11: [[top, rgt]], 12: [[lft, rgt]], 13: [[rgt, bot]], 14: [[bot, lft]] };
+      for (const pg of polys[cs]) { fill.moveTo(pg[0][0], pg[0][1]); for (let q = 1; q < pg.length; q++) fill.lineTo(pg[q][0], pg[q][1]); fill.closePath(); }
+      for (const sg of segs[cs]) { line.moveTo(sg[0][0], sg[0][1]); line.lineTo(sg[1][0], sg[1][1]); }
+    }
+    const B = this.blob, pul = 0.5 + 0.5 * Math.sin(this.frame * 0.05);
+    g.save(); g.globalCompositeOperation = 'source-over';
+    g.fillStyle = 'rgba(46,128,72,' + (0.26 + 0.04 * pul).toFixed(3) + ')'; g.fill(fill);
+    g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.strokeStyle = 'rgba(110,255,150,0.16)'; g.lineWidth = 6; g.stroke(line);
+    g.strokeStyle = 'rgba(170,255,190,' + (B && B.state !== 'calm' ? 0.95 : 0.7).toFixed(2) + ')'; g.lineWidth = 1.6; g.stroke(line);
+    g.restore();
+  }
+  stepBlob() {
+    const B = this.blob; if (!B) return; const P = this.P, n = P.n, f = this.frame, D = this.DENS || 1;
+    if (f % 15 === 0) {
+      let su = 0, sv = 0, c = 0; for (let k = 0; k < n; k++) if (this.inf[k]) { su += P.u[k]; sv += P.v[k]; c++; }
+      if (c) { B.cu = su / c; B.cv = sv / c; let r2 = 0; for (let k = 0; k < n; k++) if (this.inf[k]) r2 += (P.u[k] - B.cu) ** 2 + (P.v[k] - B.cv) ** 2; B.rad = Math.sqrt(r2 / c) * 1.4; }
+      for (let i = 0; i < 16; i++) B.dmg[i] *= 0.93;
+    }
+    const hurt = this.ikR > 10 * D, boxed = this.libsMain !== undefined && this.libsMain < Math.max(8, this.infN * 0.08);
+    if (B.state === 'calm' && (f >= B.t || ((hurt || boxed) && f - B.last > 180))) {
+      const sc = new Float32Array(16);
+      for (let k = 0; k < n; k += 2) { if (this.inf[k] || this.st[k] !== 0 || P.stone[k] || !this.onS[k] || this.imm[k] > f) continue; const dx = P.u[k] - B.cu, dy = P.v[k] - B.cv, d = Math.hypot(dx, dy); if (d < B.rad * 0.8 || d > B.rad + 0.3) continue; const bi = ((Math.round(Math.atan2(dy, dx) / 6.2832 * 16) % 16) + 16) % 16; sc[bi] += 1 / (1 + d * 6); }
+      let bb = 0, bs = -1e9; for (let i = 0; i < 16; i++) { const v = (sc[(i + 15) % 16] + sc[i] * 2 + sc[(i + 1) % 16]) - 6 * B.dmg[i] + Math.random() * 2; if (v > bs) { bs = v; bb = i; } }
+      B.dir = bb / 16 * 6.2832; B.state = 'charge'; B.t = f + 70; B.why = boxed ? 'boxed' : hurt ? 'hurt' : 'roam';
+    } else if (B.state === 'charge' && f >= B.t) { B.state = 'surge'; B.t = f + 150; B.surges++; }
+    else if (B.state === 'surge' && f >= B.t) { B.state = 'calm'; B.last = f; B.t = f + 420 + Math.random() * 300; B.tu = undefined; }
+    if (B.state !== 'calm' && f % 4 === 0) { let bp = -9, bk = -1; const cx = Math.cos(B.dir), cy = Math.sin(B.dir); for (let k = 0; k < n; k++) { if (!this.inf[k] || this.st[k] !== 0) continue; const dx = P.u[k] - B.cu, dy = P.v[k] - B.cv, dd = Math.hypot(dx, dy) + 1e-6, pr = dx * cx + dy * cy; if (pr / dd > 0.8 && pr > bp) { bp = pr; bk = k; } } if (bk >= 0) { B.tu = P.u[bk]; B.tv = P.v[bk]; } B.tw = 0.05 / Math.sqrt(D / 2); }
+  }
+  findFragments() {
+    const P = this.P, n = P.n, comp = this.comp, st = [], D = this.DENS || 1, adj = 0.036 / Math.sqrt(D), frag = this.INF.frag, enc = this.INF.enc, lib = this.lib;
+    comp.fill(-1); let id = 0, bigN = 0;
+    for (let k = 0; k < n; k++) {
+      if (!this.inf[k] || this.st[k] !== 0 || comp[k] >= 0 || this.capt[k]) continue;
+      const mem = [k], tag = ++this.libS; let libs = 0; comp[k] = id; st.length = 0; st.push(k);
+      const add = (m) => {
+        if (m < 0) return;
+        if (this.inf[m]) { if (comp[m] < 0 && this.st[m] === 0 && !this.capt[m]) { comp[m] = id; st.push(m); mem.push(m); } }
+        else if (this.st[m] === 0 && !P.stone[m] && this.onS[m] && this.imm[m] <= this.frame && lib[m] !== tag) { lib[m] = tag; libs++; }
+      };
+      while (st.length) { const q = st.pop(); add(P.next[q]); add(P.prev[q]); this.forDotsNear(P.u[q], P.v[q], adj, add); }
+      const w = frag && mem.length < this.FRAG_MIN * D ? 1 : 0; for (const m of mem) this.weak[m] = w;
+      if (enc && (libs === 0 || this.enclosed(mem, adj))) this.capture(mem);
+      if (mem.length > bigN) { bigN = mem.length; this.libsMain = libs; }
+      id++;
+    }
+    this.nFrag = id;
+  }
+  enclosed(mem, adj) {
+    // Go-style: flood from the piece through healthy, non-scar dots. If the flood runs out before
+    // reaching a big open area, the piece is sealed in and gets captured.
+    const P = this.P, f = this.frame, cap = mem.length * 2 + 60, seen = this._encS && this._encS.length === P.n ? this._encS : (this._encS = new Int32Array(P.n)), tag = ++this.libS;
+    const st = []; let cnt = 0;
+    for (const m of mem) seen[m] = tag;
+    const push = (q) => { if (q < 0 || seen[q] === tag) return; seen[q] = tag; if (this.inf[q] || this.st[q] !== 0 || P.stone[q] || this.imm[q] > f) return; if (!this.onS[q]) { cnt = cap; return; } cnt++; st.push(q); };
+    for (const m of mem) { push(P.next[m]); push(P.prev[m]); this.forDotsNear(P.u[m], P.v[m], adj, push); if (cnt >= cap) return false; }
+    while (st.length && cnt < cap) { const q = st.pop(); push(P.next[q]); push(P.prev[q]); this.forDotsNear(P.u[q], P.v[q], adj, push); }
+    return cnt < cap;
+  }
+  capture(mem) {
+    const P = this.P, f = this.frame; let cu = 0, cv = 0, md = 1e-6;
+    for (const m of mem) { cu += P.u[m]; cv += P.v[m]; } cu /= mem.length; cv /= mem.length;
+    for (const m of mem) md = Math.max(md, Math.hypot(P.u[m] - cu, P.v[m] - cv));
+    for (const m of mem) { this.capt[m] = 1; this.capQ.push({ k: m, at: f + 6 + Math.round((1 - Math.hypot(P.u[m] - cu, P.v[m] - cv) / md) * 24) }); }
+    this.flares.push({ u: cu, v: cv, t0: f, kind: 'moth', hue: 48, big: mem.length > 25 * (this.DENS || 1) });
+    this.captures++;
+  }
+  infCol(k, ink) {
+    const B = this.blob;
+    if (B && B.state !== 'calm' && B.tu !== undefined) { const P = this.P; if (Math.hypot(P.u[k] - B.tu, P.v[k] - B.tv) < B.tw * 1.5) { const pu = B.state === 'charge' ? 0.5 + 0.5 * Math.sin(this.frame * 0.35) : 1; return 'hsla(110,95%,' + (68 + 18 * pu).toFixed(0) + '%,' + Math.min(1, ink + 0.5).toFixed(2) + ')'; } }
+    if (this.capt && this.capt[k]) return 'rgba(255,240,205,' + Math.min(1, ink + 0.55).toFixed(2) + ')';
+    const i = k * 4; let hu = 128, sat = 72, li = 52;
+    if (this.INF.col) {
+      let bj = 0, bm = 0; for (let j = 0; j < 4; j++) if (this.RT[j] && this.ires[i + j] > bm) { bm = this.ires[i + j]; bj = j; }
+      const t = Math.min(1, bm / 0.55), to = [72, 176, 292, 222][bj];
+      hu = 128 + (to - 128) * t; sat = 72 + 20 * t; li = 52 + 14 * t;
+    }
+    let al = Math.min(1, ink * 1.15 + 0.25);
+    if (this.INF.frag) { if (this.weak[k]) { sat = 22; li = 50; al *= 0.6; } else if (this.isCore(k)) { li -= 12; sat += 6; } }
+    return 'hsla(' + hu.toFixed(0) + ',' + sat.toFixed(0) + '%,' + li.toFixed(0) + '%,' + al.toFixed(2) + ')';
+  }
+  drawInfection(g, W, f) {
+    if (!this.cps || this.obj !== 'infection') return;
+    g.globalCompositeOperation = 'lighter';
+    for (const c of this.cps) { const age = f - c.t0, r = 0.13 * age / 26, a = 0.55 * (1 - age / 26); g.strokeStyle = 'rgba(120,255,150,' + a.toFixed(2) + ')'; g.lineWidth = 2; g.beginPath(); g.arc(c.u * W, c.v * W, r * W, 0, 6.2832); g.stroke(); }
+    for (const sp of this.spores) {
+      if (sp.u < -0.02 || sp.u > 1.02 || sp.v < -0.02 || sp.v > 1.02) continue;
+      const tw = 0.6 + 0.4 * Math.sin((f - sp.t0) * 0.4);
+      this.dot(g, sp.u * W, sp.v * W, W * 0.009, 'rgba(110,255,140,' + (0.18 * tw).toFixed(2) + ')');
+      this.dot(g, sp.u * W, sp.v * W, W * 0.0035, 'rgba(210,255,200,' + (0.9 * tw).toFixed(2) + ')');
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  stepObstacles() {
+    const f = this.frame, P = this.P, n = P.n;
+    if (this.pools.length) for (let k = 0; k < n; k++) { let d = 0; if (this.obsOn.pool) for (const pl of this.pools) if (Math.hypot(P.u[k] - pl.u, P.v[k] - pl.v) < pl.r) { d = 1; break; } P.damp[k] = d; }
+    if (this.beacon && this.obsOn.beacon && this.done < 0 && f >= this.beacon.next) { this.fire({ u: this.beacon.u, v: this.beacon.v, amp: 0.75, hard: false, bcn: true }); this.beacon.next = f + 180; this.beacon.lastT = f; }
+  }
+  blightHit(x, y, amt) {
+    const B = this.blightB; if (!B || !B.alive) return;
+    const dx = x - B.x, dy = y - B.y, d = Math.hypot(dx, dy); if (d > 0.16) return;
+    let a = Math.atan2(dy, dx) - B.spin; a = ((a % 6.2832) + 6.2832) % 6.2832;
+    const fi = a / 6.2832 * B.n, i0 = Math.round(fi) % B.n;
+    if (B.exposed && d < 0.045) { B.core -= amt * 2.5; B.hitT = this.frame; }
+    if (d > B.r[i0] + 0.015) return;
+    for (let j = -3; j <= 3; j++) { const i = ((i0 + j) % B.n + B.n) % B.n, w = Math.exp(-j * j / 3); B.r[i] = Math.max(0.006, B.r[i] - amt * w); B.burn[i] = Math.min(1, B.burn[i] + amt * w * 30); }
+    B.fear = Math.min(1, B.fear + amt * 20);
+  }
+  stepBlight() {
+    const B = this.blightB, f = this.frame, P = this.P; if (!B) return;
+    if (!B.alive) return;
+    const food = (u, v) => { const G = this.G, c = Math.max(0, Math.min(G - 1, Math.floor(v * G))) * G + Math.max(0, Math.min(G - 1, Math.floor(u * G))); return 1 - this.hole[c]; };
+    const danger = (u, v) => { let s2 = 0, c = 0; this.forDotsNear(u, v, 0.05, (k) => { s2 += this.pr[k] + this.pq[k] * 0.5; c++; }); return c ? s2 / c : 0; };
+    const fd = food(B.x, B.y), mass = B.r.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < B.n; i++) {
+      B.drift[i] += 0.004; const target = B.base[i] * (0.92 + 0.12 * Math.sin(B.drift[i]));
+      B.r[i] += (target - B.r[i]) * 0.0022 * (0.4 + fd) * (B.exposed ? 0.6 : 1);
+      B.burn[i] *= 0.93;
+    }
+    const wasEx = B.exposed; B.exposed = mass < 0.35 * B.baseMass; if (B.exposed && !wasEx) { B.stunT = f; this.flares.push({ u: B.x, v: B.y, t0: f, kind: 'blast', big: false }); }
+    if (!B.exposed) B.core = Math.min(1, B.core + 0.002);
+    if (B.core <= 0) {
+      B.alive = false; B.deadT = f;
+      this.flares.push({ u: B.x, v: B.y, t0: f, kind: 'blast', big: true }); this.flares.push({ u: B.x, v: B.y, t0: f, kind: 'sun', big: true }); this.zv += 0.04;
+      for (let q = 0; q < 60; q++) { const an = Math.random() * 6.2832, sp = 0.002 + Math.random() * 0.008; this.parts.push({ x: B.x, y: B.y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t0: f, life: 40 + Math.random() * 40, c: Math.random() < 0.6 ? '120,255,170' : '255,170,80' }); }
+      return;
+    }
+    // sense: food ahead, charge and incoming pulled waves are danger, damp pools are shelter
+    let threat = 0, tx = 0, ty = 0;
+    (this.fs || []).forEach((A) => { if (!A.fr.hard || A.s < 0.08) return; const dd = Math.hypot(B.x - A.fr.u, B.y - A.fr.v), gap = dd - A.r; if (gap > 0 && gap < 0.16 && this.inSpan(A.fr, B.x, B.y)) { const w = (1 - gap / 0.16) * Math.min(1, A.s * 2); threat += w; tx += (B.x - A.fr.u) / (dd + 1e-4) * w; ty += (B.y - A.fr.v) / (dd + 1e-4) * w; } });
+    B.fear = Math.min(1, B.fear * 0.985 + threat * 0.05);
+    let best = null;
+    for (let q = 0; q < 10; q++) {
+      const a = q / 10 * 6.2832, u = B.x + Math.cos(a) * 0.08, v = B.y + Math.sin(a) * 0.08;
+      if (u < 0.08 || u > 0.92 || v < 0.08 || v > 0.92) continue;
+      let sc = food(u, v) * 1.0 - danger(u, v) * 2.5 + (Math.cos(a) * tx + Math.sin(a) * ty) * 3;
+      if (this.obsOn.pool) this.pools.forEach((pl) => { const dn = Math.hypot(u - pl.u, v - pl.v); sc += B.fear * 2 * Math.max(0, 1 - dn / 0.35); });
+      sc += 0.15 * Math.sin(f * 0.01 + q * 1.3);
+      if (!best || sc > best.sc) best = { sc: sc, a: a };
+    }
+    const stun = B.stunT && f - B.stunT < 100 ? 0.2 : 1, spd = (0.0011 + 0.0032 * Math.min(1, B.fear + threat)) * stun, ta = best ? best.a : 0;
+    B.vx += (Math.cos(ta) * spd - B.vx) * 0.05; B.vy += (Math.sin(ta) * spd - B.vy) * 0.05;
+    B.x = Math.max(0.08, Math.min(0.92, B.x + B.vx)); B.y = Math.max(0.08, Math.min(0.92, B.y + B.vy));
+    B.spin += 0.002 + 0.01 * B.fear;
+    if (f % 10 === 0) this.forDotsNear(B.x, B.y, 0.09, (k) => { if (this.st[k] === 2) this.revive(k, 50, 8); });
+  }
+  stepTargets() {
+    const f = this.frame, P = this.P, n = P.n;
+    if (this.hearts.length) {
+      if (f % 10 === 0) for (let k = 0; k < n; k++) { let z = 0; for (const h of this.hearts) { const d = Math.hypot(P.u[k] - P.u[h.k], P.v[k] - P.v[h.k]); if (h.alive && d < 0.25) { z = 1; break; } if (!h.alive && d < 0.2) z = 2; } this.hz[k] = z; }
+      if (this.done < 0) for (let k = 0; k < n; k++) if (this.st[k] === 2 && this.hz[k] === 1) this.tx[k] -= 1;
+      this.hearts.forEach((h) => { if (h.alive && h.hp <= 0) { h.alive = false; h.deadT = f; this.isT[h.k] = 0; this.flares.push({ u: P.u[h.k], v: P.v[h.k], t0: f, kind: 'blast', big: true }); this.zv += 0.02; this.explode(h.k, 1.5, 6); for (let q = 0; q < 24; q++) { const an = Math.random() * 6.2832, sp = 0.003 + Math.random() * 0.006; this.parts.push({ x: P.u[h.k], y: P.v[h.k], vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, t0: f, life: 40 + Math.random() * 20, c: '130,255,180' }); } } });
+    }
+    this.wins.forEach((w) => { let dead = 0, tot = 0; this.forDotsNear(w.u, w.v, w.r, (k) => { if (P.stone[k]) return; tot++; if (this.st[k] !== 0) dead++; }); w.open = tot ? dead / tot : 0; });
+    this.mothsT.forEach((m) => {
+      if (m.state === 'rest') {
+        const tr = Math.min(1, m.singe);
+        m.tt += 0.0045 * (1 - 0.6 * tr);
+        let px, py; const A = m.A, t = m.tt;
+        if (m.curve === 0) { px = A * Math.sin(3 * t + m.ph); py = A * 0.8 * Math.sin(2 * t); }
+        else if (m.curve === 1) { const r = A * Math.cos(3 * t); px = r * Math.cos(t + m.ph); py = r * Math.sin(t + m.ph); }
+        else { const d = 1 + Math.sin(t) * Math.sin(t); px = 1.3 * A * Math.cos(t) / d; py = 1.3 * A * Math.sin(t) * Math.cos(t) / d; }
+        m.vx += -0.08 * m.ox - 0.14 * m.vx + (Math.random() - 0.5) * 0.0014 * tr; m.vy += -0.08 * m.oy - 0.14 * m.vy + (Math.random() - 0.5) * 0.0014 * tr;
+        m.ox += m.vx; m.oy += m.vy;
+        m.x = Math.max(0.03, Math.min(0.97, m.hu + px + m.ox)); m.y = Math.max(0.03, Math.min(0.97, m.hv + py + m.oy));
+        m.singe *= 0.985; if (m.singe >= 1) { m.state = 'dead'; m.t = f; m.vy -= 0.002; }
+        else {
+          let dead = 0, tot = 0; this.forDotsNear(m.x, m.y, 0.055, (k) => { if (P.stone[k]) return; tot++; if (this.st[k] !== 0) dead++; });
+          if (tot && dead / tot >= 0.55) { m.state = 'free'; m.t = f; m.u0 = m.x; m.v0 = m.y; this.flares.push({ u: m.x, v: m.y, t0: f, kind: 'sun', big: false }); }
+        }
+        if (Math.random() < tr * 1.4) m.fl.push({ ox: (Math.random() - 0.5) * 0.022, oy: (Math.random() - 0.5) * 0.01, t0: f, life: 14 + Math.random() * 16, s: 0.5 + Math.random() * 0.7 * (0.5 + tr), vx: (Math.random() - 0.5) * 0.0006 });
+      } else if (m.state === 'dead') {
+        const a = f - m.t; m.vy += 0.00011; m.vx = m.vx * 0.97 + Math.sin(a * 0.35) * 0.0004; m.x += m.vx; m.y += m.vy;
+        if (a < 30 && Math.random() < 0.8) m.fl.push({ ox: (Math.random() - 0.5) * 0.02, oy: (Math.random() - 0.5) * 0.012, t0: f, life: 18 + Math.random() * 14, s: 1 + Math.random() * 0.6, vx: (Math.random() - 0.5) * 0.001 });
+      }
+      m.fl = m.fl.filter((q) => f - q.t0 < q.life);
+    });
+  }
+  stepOrg() {
+    const M = this.mods, f = this.frame, P = this.P, n = P.n, G = this.G;
+    if (this.walls && this.walls.length) { let cx = 0, cy = 0; this.walls.forEach((w) => { const a = w.gc + this.om[w.r0] * this.rotT; cx += Math.cos(a); cy += Math.sin(a); }); this.align = Math.hypot(cx, cy) / this.walls.length; }
+    if (M.turing) {
+      const TG = this.TG; let U = this.tu, V = this.tv, U2 = this.tu2, V2 = this.tv2;
+      const Du = 0.2097, Dv = 0.105, F = 0.037, K = 0.06;
+      for (let it = 0; it < 1; it++) {
+        for (let j = 0; j < TG; j++) for (let i = 0; i < TG; i++) {
+          const c = j * TG + i, hc = this.hole[Math.min(G - 1, Math.floor((j + 0.5) / TG * G)) * G + Math.min(G - 1, Math.floor((i + 0.5) / TG * G))];
+          if (hc < 0.35) { U2[c] = 0.5; V2[c] = 0.25; this.tsrc[c] = 1; continue; }
+          if (this.tsrc[c]) { this.tsrc[c] = 0; U[c] = 1; V[c] = 0; }
+          const l = i > 0 ? c - 1 : c, r = i < TG - 1 ? c + 1 : c, up = j > 0 ? c - TG : c, dn = j < TG - 1 ? c + TG : c;
+          const u0 = U[c], v0 = V[c], uvv = u0 * v0 * v0;
+          U2[c] = u0 + Du * (U[l] + U[r] + U[up] + U[dn] - 4 * u0) - uvv + F * (1 - u0);
+          V2[c] = v0 + Dv * (V[l] + V[r] + V[up] + V[dn] - 4 * v0) + uvv - (F + K) * v0;
+        }
+        let t = U; U = U2; U2 = t; t = V; V = V2; V2 = t;
+      }
+      this.tu = U; this.tv = V; this.tu2 = U2; this.tv2 = V2;
+      for (let k = 0; k < n; k++) if (this.st[k] === 2 && this.regField(P.u[k], P.v[k]) > 0.85) this.revive(k, 80, 1);
+    }
+    if (M.pulse) {
+      const C = new Float32Array(G * G), S = new Float32Array(G * G), N = new Float32Array(G * G);
+      for (let k = 0; k < n; k++) if (this.st[k] === 0 && !P.stone[k]) { const c = P.cell[k]; C[c] += Math.cos(this.ph[k]); S[c] += Math.sin(this.ph[k]); N[c]++; }
+      for (let k = 0; k < n; k++) {
+        if (this.st[k] !== 0) continue;
+        const c = P.cell[k], ci = c % G, cj = (c - ci) / G; let cx = 0, sy = 0, nn = 0;
+        for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ii = ci + a, jj = cj + b; if (ii < 0 || jj < 0 || ii >= G || jj >= G) continue; const q = jj * G + ii; cx += C[q]; sy += S[q]; nn += N[q]; }
+        const Rl = nn > 1 ? Math.hypot(cx, sy) / nn : 0, psi = Math.atan2(sy, cx);
+        this.ph[k] += this.wn[k] + 0.09 * Rl * Math.sin(psi - this.ph[k]);
+        this.sync[k] += (Rl - this.sync[k]) * 0.1;
+      }
+    }
+    if (M.sunflower) {
+      for (let c = 0; c < G * G; c++) this.et[c] = this.hole[c] > 0.6 ? this.et[c] + 1 : 0;
+      if (f % 30 === 0 && this.seedsF.length < 4) {
+        let best = -1, bv = 90;
+        for (let c = 0; c < G * G; c++) if (this.et[c] > bv) { const u = (c % G + 0.5) / G, v = (Math.floor(c / G) + 0.5) / G; if (this.seedsF.some((sd) => Math.hypot(sd.u - u, sd.v - v) < 0.15)) continue; bv = this.et[c]; best = c; }
+        if (best >= 0) this.seedsF.push({ u: (best % G + 0.5) / G, v: (Math.floor(best / G) + 0.5) / G, n: 0, miss: 0 });
+      }
+      this.seedsF = this.seedsF.filter((sd) => {
+        if (f % 2) return true;
+        sd.n++; const r = 0.0105 * Math.sqrt(sd.n), an = sd.n * 2.39996, u = sd.u + Math.cos(an) * r, v = sd.v + Math.sin(an) * r;
+        let hit = -1, bd = 0.014;
+        this.forDotsNear(u, v, 0.014, (k, d) => { if (this.st[k] === 2 && d < bd) { bd = d; hit = k; } });
+        if (hit >= 0) { this.revive(hit, 70, 2); sd.miss = 0; } else sd.miss++;
+        if (u > 0 && u < 1 && v > 0 && v < 1) this.marks.push({ u: u, v: v, t0: f, hit: hit >= 0 });
+        return sd.miss < 40 && r < 0.3;
+      });
+      this.marks = this.marks.filter((m) => f - m.t0 < 150);
+    }
+    if (M.tendrils) {
+      if (f % 50 === 0 && this.roots.filter((r) => r.alive).length < 7) {
+        for (let tr = 0; tr < 60; tr++) {
+          const k = Math.floor(Math.random() * n); if (this.st[k] !== 2 || f - this.tx[k] < 60 || this.hole[P.cell[k]] < 0.4) continue;
+          const nb = [P.next[k], P.prev[k]].find((q) => q >= 0 && this.st[q] === 0 && !P.stone[q]); if (nb === undefined) continue;
+          const id = this.rootId++, a = Math.atan2(P.v[k] - P.v[nb], P.u[k] - P.u[nb]);
+          this.roots[id] = { id: id, anchor: nb, alive: true, dieT: 0, u: P.u[nb], v: P.v[nb] };
+          this.tips.push({ u: P.u[nb], v: P.v[nb], a: a, root: id, len: 0, gen: 0 });
+          break;
+        }
+      }
+      this.roots.forEach((r) => { if (r && r.alive && this.st[r.anchor] !== 0) { r.alive = false; r.dieT = f; } });
+      const hardF = (this.fs || []).filter((A) => A.fr.hard && A.s > 0.1);
+      hardF.forEach((A) => this.roots.forEach((r) => { if (r && r.alive && Math.abs(Math.hypot(r.u - A.fr.u, r.v - A.fr.v) - A.r) < 0.014 && this.inSpan(A.fr, r.u, r.v)) { r.alive = false; r.dieT = f; } }));
+      const born = [];
+      this.tips = this.tips.filter((t) => {
+        const r = this.roots[t.root]; if (!r || !r.alive) return false;
+        if (hardF.some((A) => Math.abs(Math.hypot(t.u - A.fr.u, t.v - A.fr.v) - A.r) < 0.012 && this.inSpan(A.fr, t.u, t.v))) return false;
+        if (f % 2) return true;
+        t.a += (Math.random() - 0.5) * 0.45;
+        const u2 = t.u + Math.cos(t.a) * 0.0045, v2 = t.v + Math.sin(t.a) * 0.0045;
+                t.u = u2; t.v = v2; t.len += 0.0045;
+        let dead = 0, alive = 0;
+        this.forDotsNear(u2, v2, 0.016, (k, d) => { if (this.st[k] === 2) { dead++; if (d < 0.012) this.revive(k, 70, 4); } else if (this.st[k] === 0) alive++; });
+        if (t.gen < 4 && Math.random() < 0.03) born.push({ u: u2, v: v2, a: t.a + (Math.random() < 0.5 ? 0.7 : -0.7), root: t.root, len: 0, gen: t.gen + 1 });
+        return u2 > 0.01 && u2 < 0.99 && v2 > 0.01 && v2 < 0.99 && t.len < 0.4 && !(t.len > 0.03 && dead === 0);
+      });
+      this.tips.push(...born);
+      this.tsegs = this.tsegs.filter((sg) => { const r = this.roots[sg.root]; return r && (r.alive || f - r.dieT < 40); });
+      if (this.tsegs.length > 3000) this.tsegs.splice(0, this.tsegs.length - 3000);
+    }
+  }
+  greenAt(u, v) {
+    const G = this.G, gx = Math.max(0, Math.min(G - 1.001, u * G - 0.5)), gy = Math.max(0, Math.min(G - 1.001, v * G - 0.5)), i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, GR = this.green;
+    const a = GR[j * G + i], b = GR[j * G + i + 1], c = GR[(j + 1) * G + i], d = GR[(j + 1) * G + i + 1];
+    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+  }
+  skyAt(e) {
+    const S = [[0, [255, 214, 140], [255, 178, 84]], [0.4, [255, 168, 96], [255, 128, 72]], [0.75, [218, 98, 124], [255, 122, 84]], [1, [128, 68, 146], [236, 98, 108]], [1.3, [74, 52, 124], [202, 80, 124]]];
+    let q = 0; while (q < S.length - 2 && e > S[q + 1][0]) q++;
+    const A = S[q], B = S[q + 1], t = Math.max(0, Math.min(1, (e - A[0]) / (B[0] - A[0]))), L = (x, y) => x.map((v, i) => Math.round(v + (y[i] - v) * t));
+    return [L(A[1], B[1]), L(A[2], B[2])];
+  }
+  drawLight(g, W, dpr, L) {
+    const P = this.P, n = P.n, f = this.frame, S = Math.round(Math.min(W * Math.min(dpr, 1.5), 800)), sc = S / W;
+    if (!this.lcv || this.lcv.width !== S) { this.lcv = document.createElement('canvas'); this.lcv.width = S; this.lcv.height = S; this.lcx = this.lcv.getContext('2d'); }
+    if (!this.lspr) {
+      const mk = (rgb, mid) => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(' + rgb + ',1)'); gr.addColorStop(mid, 'rgba(' + rgb + ',0.85)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return c; };
+      this.lspr = mk('255,255,255', 0.5); this.gspr = mk('140,255,180', 0.25); this.hspr = mk('255,150,110', 0.2);
+    }
+    const target = this.skyT !== undefined ? this.skyT : this.done >= 0 ? 1.3 : Math.min(1.3, this.cleared / this.GOAL);
+    this.expo += (target - this.expo) * 0.004;
+    const x = this.lcx, rr = W * 0.019 * this.dsc * sc, seeds = [], nzv = Math.min(1, Math.max(0, (this.noise || 0) - 0.2) / 0.8);
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, S, S);
+    for (let k = 0; k < n; k++) {
+      const st = this.st[k];
+      if (st === 0 && this.lsm[k] < 0.02) continue;
+      const a = st === 0 ? 0 : (st === 1 ? Math.min(1, (f - this.tx[k]) / 16) : 1 - Math.max(0, Math.min(1, (f - this.tx[k] - this.RESPAWN * 0.6) / (this.RESPAWN * 0.4))));
+      let u = P.u[k], v = P.v[k];
+      if (L) { const dx = u - L.u, dy = v - L.v, w = Math.exp(-(dx * dx + dy * dy) / L.s2); u += L.ox * w; v += L.oy * w; }
+      const X = u * W * sc, Y = v * W * sc, r = rr * (0.85 + 0.25 * P.sz[k]);
+      let la = a * (1 - 0.4 * nzv);
+      if (st === 2) { const g0 = this.regFieldK(k), gv = Math.max(g0, 0.55 * nzv); if (gv > 0.05) { seeds.push(u, v, gv * a, k); la *= Math.max(0, 1 - (g0 - 0.05) / 0.3); } }
+      la = this.lsm[k] += (la - this.lsm[k]) * (la > this.lsm[k] ? 0.35 : 0.12);
+      if (la > 0.02) { x.globalAlpha = la; x.drawImage(this.lspr, X - r, Y - r, r * 2, r * 2); }
+    }
+    x.globalAlpha = 1; x.globalCompositeOperation = 'source-in';
+    const sky = this.skyAt(this.expo), gr = x.createLinearGradient(0, 0, 0, S);
+    gr.addColorStop(0, 'rgb(' + sky[0].join(',') + ')'); gr.addColorStop(1, 'rgb(' + sky[1].join(',') + ')');
+    x.fillStyle = gr; x.fillRect(0, 0, S, S);
+    x.globalCompositeOperation = 'source-over';
+    g.globalCompositeOperation = 'lighter'; g.imageSmoothingEnabled = true;
+    g.globalAlpha = this.FX && !this.FX.light ? 0 : 0.78; if (g.globalAlpha > 0) g.drawImage(this.lcv, 0, 0, W, W);
+    for (let q = 0; q < seeds.length; q += 4) {
+      const gv = seeds[q + 2], pulse = 0.85 + 0.15 * Math.sin(f * 0.06 + seeds[q + 3]), r = W * (0.005 + 0.011 * Math.min(1, gv * 1.6)) * pulse;
+      g.globalAlpha = Math.min(0.8, 1.2 * gv); g.drawImage(this.gspr, seeds[q] * W - r, seeds[q + 1] * W - r, r * 2, r * 2);
+    }
+    if (this.mods && this.mods.sunflower) this.marks.forEach((m) => { if (!m.hit) return; const p = (f - m.t0) / 150, r = W * (m.hit ? 0.007 : 0.004) * (1 - 0.4 * p); g.globalAlpha = (m.hit ? 0.75 : 0.35) * (1 - p); g.drawImage(this.gspr, m.u * W - r, m.v * W - r, r * 2, r * 2); });
+
+    g.globalAlpha = 1;
+  }
+  meltAt(u, v, amt, rad) {
+    const M = this.FM, ci = Math.floor(u * M), cj = Math.floor(v * M), r = Math.ceil(rad);
+    for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) {
+      if (i < 0 || j < 0 || i >= M || j >= M) continue;
+      const d = Math.hypot(i - ci, j - cj); if (d > rad) continue;
+      const k = j * M + i; this.frost[k] = Math.max(0, this.frost[k] - amt * (1 - d / (rad + 0.5)));
+    }
+  }
+  stepFrost() {
+    const M = this.FM;
+    (this.fs || []).forEach((A) => {
+      if (A.s < 0.05 || A.r <= 0) return;
+      const cnt = Math.max(12, Math.round(A.r * 100));
+      for (let q = 0; q < cnt; q++) { const an = q / cnt * 6.2832, x = A.fr.u + Math.cos(an) * A.r, y = A.fr.v + Math.sin(an) * A.r; if (this.inSpan(A.fr, x, y)) this.meltAt(x, y, 0.1 * Math.min(1, A.s * 2), 1.6); }
+    });
+    this.sparks.forEach((sp) => this.meltAt(sp.u, sp.v, 0.4, 3));
+    for (let k = 0; k < M * M; k++) this.frost[k] = Math.min(1, this.frost[k] + 0.0007);
+  }
+  startDemo() {
+    this.demoPlain = true; this.newSheet(); this.demoPlain = false;
+    this.moths = [];
+    this.demo = { t0: this.frame, cap: '', ghost: { u: 0.5, v: 0.9, down: false, vis: true }, tw: null };
+  }
+  demoStep() {
+    const D = this.demo, t = this.frame - D.t0, gh = D.ghost;
+    const cap = (s) => { D.cap = s; D.capT = this.frame; };
+    const go = (u, v, dur) => { D.tw = { fu: gh.u, fv: gh.v, tu: u, tv: v, t0: this.frame, dur: dur }; };
+    const tap = (u, v) => { gh.u = u; gh.v = v; this.pressAt(u, v, -1); this.press.start -= 6; gh.down = true; this.release(); D.upAt = this.frame + 8; };
+    if (D.tw) { const p = Math.min(1, (this.frame - D.tw.t0) / D.tw.dur), e = p * p * (3 - 2 * p); gh.u = D.tw.fu + (D.tw.tu - D.tw.fu) * e; gh.v = D.tw.fv + (D.tw.tv - D.tw.fv) * e; if (this.press) this.dragTo(gh.u, gh.v); if (p >= 1) D.tw = null; }
+    if (D.upAt && this.frame >= D.upAt && !this.press) { gh.down = false; D.upAt = 0; }
+    const meet = (pa, pb) => { const fa = pa.fr, fb = pb.fr; return (x, y) => (Math.hypot(x - fa.u, y - fa.v) - (this.frame - fa.t0) * fa.spd) - (Math.hypot(x - fb.u, y - fb.v) - (this.frame - fb.t0) * fb.spd); };
+    if (t === 1) { cap('1 · Tap two spots'); go(0.3, 0.42, 35); }
+    if (t === 45) { tap(0.3, 0.42); D.fA = this.fronts[this.fronts.length - 1]; }
+    if (t === 52) go(0.7, 0.42, 20);
+    if (t === 75) { tap(0.7, 0.42); D.fB = this.fronts[this.fronts.length - 1]; }
+    if (t === 95) cap('Waves warm the dots they pass. Where two meet, dots get hottest');
+    if (t === 165) { cap('2 · Tap two more spots so a second line crosses the first'); go(0.5, 0.16, 18); }
+    if (t === 185) { tap(0.5, 0.16); D.fC = this.fronts[this.fronts.length - 1]; }
+    if (t === 192) go(0.5, 0.76, 20);
+    if (t === 215) { tap(0.5, 0.76); D.fD = this.fronts[this.fronts.length - 1]; }
+    if (t === 262) {
+      cap('3 · Press near the warm dots, pull far, let go');
+      const off = (fa, fb) => (x, y) => (Math.hypot(x - fa.u, y - fa.v) - (fb.t0 - fa.t0) * fa.spd) - Math.hypot(x - fb.u, y - fb.v);
+      const f1 = off(D.fA, D.fB), f2 = off(D.fC, D.fD);
+      let best = [0.5, 0.5], bv = 9;
+      for (let i = 2; i < 98; i++) for (let j = 2; j < 98; j++) { const x = i / 100, y = j / 100, v = Math.abs(f1(x, y)) + Math.abs(f2(x, y)); if (v < bv) { bv = v; best = [x, y]; } }
+      D.junc = best; go(best[0], best[1], 25);
+    }
+    if (t === 292) { this.pressAt(D.junc[0], D.junc[1], -1); gh.down = true; go(Math.min(0.97, D.junc[0] + 0.24), Math.min(0.97, D.junc[1] + 0.2), 45); }
+    if (t === 362) { this.release(); gh.down = false; cap('The strong wave burns warm dots it touches. Fire spreads to other warm dots'); }
+    if (t === 380) {
+      const fr = this.fronts[this.fronts.length - 1];
+      if (fr) { const r = (this.frame + 45 - fr.t0) * fr.spd, an = fr.dir !== undefined ? fr.dir : -2.3; D.pick = [Math.max(0.04, Math.min(0.96, fr.u + Math.cos(an) * r)), Math.max(0.04, Math.min(0.96, fr.v + Math.sin(an) * r))]; }
+      else D.pick = [0.3, 0.3];
+    }
+    if (t === 400) { cap('4 · Press on a moving wave to pick it up'); go(D.pick[0], D.pick[1], 25); }
+    if (t === 425) { this.pressAt(D.pick[0], D.pick[1], -1); gh.down = true; go(Math.max(0.02, D.pick[0] - 0.16), Math.max(0.02, D.pick[1] - 0.15), 40); }
+    if (t === 485) { this.release(); gh.down = false; cap('Its strength adds. The new wave hits harder and moves faster'); }
+    if (t === 610) { cap('Warmth fades and dots grow back. Clear 40% at once, in as few taps as you can'); go(0.5, 0.92, 60); }
+    if (t === 740) { cap('Build a big web, then pull once. Touch the sheet to play'); }
+    if (t === 940) this.startDemo();
+  }
+  stepHealers() {
+    const f = this.frame, G = this.G, P = this.P;
+    this.moths = this.moths.filter((m) => {
+      if (m.kind !== 'healer') return true;
+      let bx = 0, by = 0, bw = 0;
+      for (let c = 0; c < G * G; c++) { const h0 = this.hole[c]; if (h0 < 0.15) continue; const cx = (c % G + 0.5) / G, cy = (Math.floor(c / G) + 0.5) / G, w = h0 / (0.05 + Math.hypot(cx - m.u, cy - m.v)); bx += cx * w; by += cy * w; bw += w; }
+      let tu = 0.5 + Math.cos(f * 0.004 + m.ph) * 0.3, tv = 0.5 + Math.sin(f * 0.005 + m.ph) * 0.3;
+      if (bw > 0) { tu = bx / bw; tv = by / bw; }
+      const dx = tu - m.u, dy = tv - m.v, L = Math.hypot(dx, dy) || 1, sp = this.reduced ? 0 : 0.0022;
+      m.vu = m.vu * 0.92 + (dx / L) * sp * 0.08 + Math.cos(f * 0.05 + m.ph) * 0.00008; m.vv = m.vv * 0.92 + (dy / L) * sp * 0.08 + Math.sin(f * 0.043 + m.ph) * 0.00008;
+      m.u = Math.max(0.03, Math.min(0.97, m.u + m.vu * 12)); m.v = Math.max(0.03, Math.min(0.97, m.v + m.vv * 12));
+      this.forDotsNear(m.u, m.v, 0.1, (k, d) => {
+        const w = 1 - d / 0.1;
+        if (this.st[k] === 2) { this.tx[k] -= Math.round(22 * w); }
+        else if (this.st[k] === 0) { this.hp[k] = Math.min(1, this.hp[k] + 0.015 * w); this.pr[k] *= 1 - 0.05 * w; }
+      });
+      if (f - m.born > 40 && this.sparks.some((s) => s.hard && Math.hypot(s.u - m.u, s.v - m.v) < 0.045)) { this.flares.push({ u: m.u, v: m.v, t0: f, kind: 'moth', hue: 160, big: false }); this.healerBack = (this.healerBack || []).concat([f + 420]); return false; }
+      return true;
+    });
+    if (this.healerBack && this.healerBack.length) { const due = this.healerBack.filter((t) => f >= t); this.healerBack = this.healerBack.filter((t) => f < t); due.forEach(() => this.spawnHealer()); }
+  }
+  update() {
+    const f = this.frame;
+    if (this.demo) this.demoStep();
+    this.tryGrab();
+    this.computeSparks(); this.stepDots();
+    if (this.mods && this.mods.rotate && !this.reduced && (this.objI !== 4 || this.INF.spin)) {
+      const P = this.P; this.rotT++;
+      for (let r = 1; r < this.om.length; r++) if (r / (this.RR || 34) * 0.72 <= 0.485) this.ringRot[r] += this.om[r];
+      for (let k = 0; k < P.n; k++) { if (P.rad[k] > 0.485) continue; P.a[k] += this.om[P.ring[k]]; P.u[k] = 0.5 + Math.cos(P.a[k]) * P.rad[k]; P.v[k] = 0.5 + Math.sin(P.a[k]) * P.rad[k]; }
+    }
+    if (this.COND > 0) this.stepCond();
+    this.relax(); if (f % 15 === 0 || (this.mods && this.mods.rotate)) this.rebucket();
+    if (this.mods && this.mods.healers) this.stepHealers();
+    if (this.mods) this.stepOrg();
+    if (this.isT) this.stepTargets();
+    this.stepObstacles();
+    if (this.blightB) this.stepBlight();
+    if (this.obj === 'infection') this.stepInfection();
+    if (this.done < 0) {
+      this.moths = this.moths.filter((m) => {
+        if (m.kind === 'healer') return true;
+        if (!this.reduced) m.mt++;
+        m.u = m.cx + m.ax * Math.sin(m.mt * m.fx + m.px); m.v = m.cy + m.ay * Math.sin(m.mt * m.fy + m.py);
+        if (f - m.born < 40) return true;
+        if (this.sparks.some((s) => s.hard && !s.shock && s.s >= this.PRIME_MIN && Math.hypot(s.u - m.u, s.v - m.v) < 0.035)) { this.trigger(m); return false; }
+        return true;
+      });
+
+      this.emitters = this.emitters.filter((em) => { if (f >= em.next) { this.fire({ u: em.u, v: em.v, amp: 0.9, hard: true }); em.left--; em.next = f + 50; this.flares.push({ u: em.u, v: em.v, t0: f, kind: 'moth', hue: 280, big: false }); } return em.left > 0; });
+      const ob = this.obj || 'clear';
+      const met = ob === 'clear' ? this.cleared >= this.GOAL : ob === 'windows' ? (this.wins.length > 0 && this.wins.every((w) => w.open >= 0.4)) : false;
+      if (!this.demo) this.holdT = met ? this.holdT + 1 : Math.max(0, this.holdT - 3);
+      const instant = (ob === 'blight' && this.blightB && !this.blightB.alive) || (ob === 'hearts' && this.hearts.length && this.hearts.every((h) => !h.alive)) || (ob === 'moths' && this.mothsT.length && this.mothsT.every((m) => m.state !== 'rest'));
+      if (!this.demo && this.lost < 0 && ((met && this.holdT >= (ob === 'windows' ? Math.min(this.HOLD, 60) : this.HOLD)) || instant || (this.pendingWin > 0 && f >= this.pendingWin))) this.win();
+      if (!this.demo && this.lost < 0 && this.TLIM > 0 && this.tStart >= 0 && f - this.tStart > this.TLIM && this.done < 0) { this.lost = f; this.press = null; }
+    } else {
+      this.bloomQ = this.bloomQ.filter((b) => { if (f < b.at) return true; if (this.st[b.k] === 0) this.explode(b.k, 0, 0); return false; });
+    }
+  }
+  win() {
+    const f = this.frame, P = this.P; this.done = f; this.pendingWin = -1; this.press = null;
+    this.flares.push({ u: 0.5, v: 0.5, t0: f, kind: 'sun', big: true }); this.flares.push({ u: 0.5, v: 0.5, t0: f, kind: 'blast', big: true }); this.zv += 0.03;
+    this.bloomQ = [];
+    for (let k = 0; k < P.n; k++) if (this.st[k] === 0 && !P.stone[k]) this.bloomQ.push({ k: k, at: f + 12 + Math.round(Math.hypot(P.u[k] - 0.5, P.v[k] - 0.5) * 230 + Math.random() * 14) });
+  }
+  previewWin() {
+    this.demo = null; this.newSheet();
+    const P = this.P, f = this.frame;
+    for (let q = 0; q < 7; q++) { const cu = 0.15 + Math.random() * 0.7, cv = 0.15 + Math.random() * 0.7, rad = 0.1 + Math.random() * 0.1; for (let k = 0; k < P.n; k++) if (this.st[k] === 0 && !P.stone[k] && Math.hypot(P.u[k] - cu, P.v[k] - cv) < rad) { this.st[k] = 2; this.tx[k] = f - 30; this.dead++; } }
+    this.taps = 9; this.pendingWin = f + 50;
+  }
+  hrgb(h, s, l) {
+    const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), fn = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return Math.round(fn(0) * 255) + ',' + Math.round(fn(8) * 255) + ',' + Math.round(fn(4) * 255);
+  }
+  paper(px) {
+    if (this.paperPx === px) return this.paperC;
+    const c = document.createElement('canvas'); c.width = px; c.height = px;
+    const g = c.getContext('2d');
+    g.fillStyle = '#29232e'; g.fillRect(0, 0, px, px);
+    const img = g.getImageData(0, 0, px, px), d = img.data;
+    let seed = 11;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < d.length; i += 4) { const nz = (rnd() - 0.5) * 9; d[i] += nz; d[i + 1] += nz; d[i + 2] += nz; }
+    g.putImageData(img, 0, 0);
+    g.lineWidth = Math.max(0.5, px / 1400);
+    for (let k = 0; k < px * 0.9; k++) {
+      const x = rnd() * px, y = rnd() * px, an = rnd() * Math.PI, len = px * (0.004 + rnd() * 0.014);
+      g.strokeStyle = rnd() < 0.5 ? 'rgba(0,0,0,0.16)' : 'rgba(235,220,230,0.045)';
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * len, y + Math.sin(an) * len); g.stroke();
+    }
+    const vg = g.createRadialGradient(px / 2, px / 2, px * 0.3, px / 2, px / 2, px * 0.75);
+    vg.addColorStop(0, 'rgba(10,6,12,0)'); vg.addColorStop(1, 'rgba(10,6,12,0.45)');
+    g.fillStyle = vg; g.fillRect(0, 0, px, px);
+    this.paperC = c; this.paperPx = px; return c;
+  }
+  dot(g, x, y, r, col) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r > 0.3 ? r : 0.3, 0, 6.2832); g.fill(); }
+  cel(g, x, y, r, rgb, a) {
+    if (r <= 0.5 || a <= 0.005) return;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, 'rgba(' + rgb + ',' + Math.min(1, a * 0.7).toFixed(3) + ')'); gr.addColorStop(0.35, 'rgba(' + rgb + ',' + (a * 0.25).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
+    g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  draw(g, W, dpr) {
+    const P = this.P, n = P.n, f = this.frame, fx2 = (x) => x.toFixed(2), FS = this.fs || [], wc = this.W_CREST, st0 = (k) => this.st[k] !== 0;
+    let tension = 0, pw = null;
+    if (this.press) { pw = this.power(this.press); tension = Math.min(1, pw.len / this.MAXPULL + pw.hold * 0.3); }
+    this.zv += (1 - 0.06 * tension - this.zoom) * 0.09; this.zv *= 0.8; this.zoom += this.zv;
+    this.energy = Math.max(tension * 0.5, this.energy * 0.965);
+    let sx = 1, sy = 1, sang = 0;
+    if (this.sq) { const dt = f - this.sq.t0, k = this.sq.amt * Math.exp(-dt / 11) * Math.cos(dt * 0.55); if (dt > 70) this.sq = null; else if (this.sq.ring) { sx = 1 + k; sy = 1 + k; } else { sang = this.sq.ang; sx = 1 - k; sy = 1 + k * 0.8; } }
+    g.fillStyle = '#140f17'; g.fillRect(0, 0, W, W);
+    g.save();
+    g.translate(W / 2, W / 2); g.rotate(sang); g.scale(this.zoom * sx, this.zoom * sy); g.rotate(-sang); g.translate(-W / 2, -W / 2);
+    g.drawImage(this.paper(Math.round(W * dpr)), 0, 0, W, W);
+    g.globalCompositeOperation = 'lighter';
+    FS.forEach((A) => {
+      if (A.r <= 0.005 || (this.FX && !this.FX.wave)) return;
+      const al = Math.min(0.22, A.s * 0.35);
+      g.lineWidth = A.fr.shock ? 3 : (A.fr.hot ? 2.2 : 1);
+      g.strokeStyle = A.fr.shock ? 'rgba(255,210,120,' + fx2(al * 2) + ')' : (A.fr.hot ? 'rgba(255,246,222,' + fx2(Math.min(0.9, al * 3.5)) + ')' : 'rgba(225,205,235,' + fx2(al) + ')');
+      g.beginPath();
+      if (A.fr.refl) {
+        const sp0 = A.fr.span || 0.55, a0 = A.fr.dir !== undefined ? A.fr.dir - sp0 : 0, a1 = A.fr.dir !== undefined ? A.fr.dir + sp0 : 6.2832, N = 160; let pen = false;
+        for (let q = 0; q <= N; q++) { const an = a0 + (a1 - a0) * q / N, x = A.fr.u + Math.cos(an) * A.r, y = A.fr.v + Math.sin(an) * A.r; if (this.inSpan(A.fr, x, y)) { if (pen) g.lineTo(x * W, y * W); else g.moveTo(x * W, y * W); pen = true; } else pen = false; }
+      } else if (A.fr.dir !== undefined) g.arc(A.fr.u * W, A.fr.v * W, A.r * W, A.fr.dir - (A.fr.span || 0.55), A.fr.dir + (A.fr.span || 0.55)); else g.arc(A.fr.u * W, A.fr.v * W, A.r * W, 0, 6.2832);
+      g.stroke();
+      if (this.aid.ghost && A.fr.hard && !A.fr.refl && A.s > 0.08) { const r2 = (A.r + A.fr.spd * 60) * W, sp = A.fr.span || 0.55; g.setLineDash([2, 6]); g.lineWidth = 1.2; g.strokeStyle = 'rgba(255,236,200,' + fx2(Math.min(0.45, A.s * 0.8)) + ')'; g.beginPath(); if (A.fr.dir !== undefined) g.arc(A.fr.u * W, A.fr.v * W, r2, A.fr.dir - sp, A.fr.dir + sp); else g.arc(A.fr.u * W, A.fr.v * W, r2, 0, 6.2832); g.stroke(); g.setLineDash([]); }
+    });
+    let L = null;
+    if (this.press) { const p = this.press, loose = 1 + (1 - p.intact) * 0.8; L = { u: p.ax, v: p.ay, ox: (p.px - p.ax) * 0.6 * loose, oy: (p.py - p.ay) * 0.6 * loose, s2: 2 * Math.pow(0.08 + 0.12 * Math.min(1, pw.len / this.MAXPULL), 2) }; }
+    else if (this.snap) { const dt = f - this.snap.t0; if (dt > 150) this.snap = null; else { const k = Math.exp(-dt / 25) * Math.cos(dt * 0.14), ln = Math.hypot(this.snap.dx, this.snap.dy); L = { u: this.snap.ax, v: this.snap.ay, ox: this.snap.dx * 0.6 * k, oy: this.snap.dy * 0.6 * k, s2: 2 * Math.pow(0.08 + 0.12 * Math.min(1, ln / this.MAXPULL), 2) }; } }
+    this.drawLight(g, W, dpr, L);
+    this.drawBody(g, W);
+    if (this.obsOn.pool) this.pools.forEach((pl) => { const x = pl.u * W, y = pl.v * W, r = pl.r * W, gr = g.createRadialGradient(x, y, r * 0.2, x, y, r * 1.08); gr.addColorStop(0, 'rgba(14,30,46,0.6)'); gr.addColorStop(0.85, 'rgba(18,40,60,0.45)'); gr.addColorStop(1, 'rgba(18,40,60,0)'); g.globalCompositeOperation = 'source-over'; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 1.08, 0, 6.2832); g.fill(); g.strokeStyle = 'rgba(120,180,230,' + fx2(0.18 + 0.08 * Math.sin(f * 0.04)) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke(); });
+    if (this.aid.heat) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < n; k++) { const pk = this.pr[k]; if (pk < 0.1 || st0(k)) continue; const r = W * 0.024; g.globalAlpha = Math.min(0.5, 0.32 * pk); g.drawImage(this.hspr, P.u[k] * W - r, P.v[k] * W - r, r * 2, r * 2); } g.globalAlpha = 1; }
+    if (this.aid.trail && this.trailP) { g.globalCompositeOperation = 'lighter'; this.trailP.forEach((q) => { const p = (f - q.t) / 70; if (p < 1) this.dot(g, q.u * W, q.v * W, 1.3, 'rgba(255,232,200,' + fx2(0.4 * (1 - p) * Math.min(1, q.s * 2)) + ')'); }); }
+    g.globalCompositeOperation = 'lighter';
+    const EN = this.energy, ms = this.moths;
+    g.lineCap = 'round';
+    for (let k = 0; k < n; k++) {
+      const u0 = P.u[k], v0 = P.v[k], st = this.st[k];
+      let h = 0, ox = 0, oy = 0;
+      for (let q = 0; q < FS.length; q++) {
+        const A = FS[q], dx = u0 - A.fr.u, dy = v0 - A.fr.v, d = Math.sqrt(dx * dx + dy * dy) + 1e-6, x = (d - A.r) / wc;
+        if (x > 3 || x < -3) continue;
+        if (A.fr.dir !== undefined) { let an = Math.atan2(dy, dx) - A.fr.dir; an = Math.atan2(Math.sin(an), Math.cos(an)); if (Math.abs(an) > (A.fr.span || 0.55) + 0.05) continue; }
+        if (A.fr.refl && !this.inSpan(A.fr, u0, v0)) continue;
+        const gg = Math.exp(-x * x), s = Math.min(1.2, A.s);
+        h += s * gg; const push = -x * gg * s * 0.008; ox += dx / d * push; oy += dy / d * push;
+      }
+      const ah = Math.tanh(h * 2.2) * 0.5;
+      let x = u0 + ox, y = v0 + oy;
+      if (L) { const dx = u0 - L.u, dy = v0 - L.v, w = Math.exp(-(dx * dx + dy * dy) / L.s2); x += L.ox * w; y += L.oy * w; }
+      const X = x * W, Y = y * W;
+      if (st === 1 && this.FX && !this.FX.burn) { const dt = f - this.tx[k], pk = Math.max(0, 1 - dt / 18); if (pk > 0) this.dot(g, X, Y, W * 0.004 * this.dsc * P.sz[k], 'rgba(222,208,206,' + fx2(0.5 * pk) + ')'); continue; }
+      if (st === 1) {
+        const dt = f - this.tx[k], ht = this.ce[k], sk = this.sk[k], pk = dt < 4 ? dt / 4 : Math.max(0, 1 - (dt - 4) / (18 + 14 * ht + 16 * sk)), rr = W * 0.005 * this.dsc * P.sz[k] * (1 + (3 + 3 * ht + 6 * sk) * pk);
+        this.dot(g, X, Y, rr * 1.9, 'rgba(255,60,150,' + fx2(0.35 * pk) + ')');
+        this.dot(g, X, Y, rr * 1.25, 'rgba(255,170,40,' + fx2(0.75 * pk) + ')');
+        this.dot(g, X, Y, rr * 0.6, 'rgba(255,250,235,' + fx2(0.4 + 0.6 * pk) + ')');
+        continue;
+      }
+      if (st === 2) {
+        const back = Math.max(0, (f - this.tx[k] - this.RESPAWN * 0.6) / (this.RESPAWN * 0.4));
+        if (back > 0) this.dot(g, X, Y, W * 0.0016 * this.dsc * P.sz[k], 'rgba(222,208,206,' + fx2(0.25 * back) + ')');
+        continue;
+      }
+      if (P.stone[k] || this.isT[k]) continue;
+      const hp = this.hp[k], fl = this.flash[k], prm = this.pr[k], primed = prm > 0.03;
+      let r = W * 0.0048 * this.dsc * P.sz[k] * (0.35 + 0.65 * hp) * (1 + ah * 0.9);
+      const pls = this.mods && this.mods.pulse ? this.sync[k] * (0.5 + 0.5 * Math.sin(this.ph[k])) : 0;
+      if (pls) r *= 1 + 0.45 * pls;
+      let ink = Math.min(1, (0.3 + ah) * (1 + 0.4 * EN) * (0.55 + 0.45 * hp) + fl * 0.5);
+      const t = 1 - hp;
+      let cr = 222 + 33 * t, cg = 208 - 90 * t, cb = 206 - 130 * t;
+      if (hp < 0.3) ink *= 0.75 + 0.25 * Math.sin(f * 0.35 + k);
+      cr = Math.min(255, cr + fl * 30); cg = Math.min(255, cg + fl * 40); cb = Math.min(255, cb + fl * 40);
+      if (pls) ink = Math.min(1, ink * (0.8 + 0.6 * pls));
+      let col = 'rgba(' + Math.round(cr) + ',' + Math.round(cg) + ',' + Math.round(cb) + ',' + fx2(ink) + ')';
+      if (this.mods && this.mods.ratio && this.wallRing[P.ring[k]] && this.align > 0.8) { const t2 = (this.align - 0.8) / 0.2; col = 'rgba(255,' + Math.round(208 + 30 * t2) + ',' + Math.round(140 + 40 * t2) + ',' + fx2(Math.min(1, ink + 0.6 * t2)) + ')'; }
+      const showCh = !this.FX || this.FX.charge;
+      if (showCh && prm > 0.15) { const c2 = Math.min(1, prm), hu = c2 < 0.33 ? 255 + c2 / 0.33 * 65 : (c2 < 0.66 ? 320 + (c2 - 0.33) / 0.33 * 60 : 20 + (c2 - 0.66) / 0.34 * 28); col = 'hsla(' + (hu % 360).toFixed(0) + ',' + (55 + 35 * c2).toFixed(0) + '%,' + (66 + 18 * c2).toFixed(0) + '%,' + fx2(Math.min(1, ink + 0.25 * c2)) + ')'; }
+      if (this.imm && !this.inf[k] && this.imm[k] > f && prm <= 0.15) { const t = Math.min(1, (this.imm[k] - f) / Math.max(1, this.SCAR)); col = 'hsla(196,' + (18 + 42 * t).toFixed(0) + '%,' + (70 + 12 * t).toFixed(0) + '%,' + fx2(Math.min(1, ink * (1 + 0.35 * t))) + ')'; }
+      if (this.inf && this.inf[k]) { col = this.infCol(k, ink); const cr0 = this.INF.frag && this.isCore(k) && !this.weak[k]; r *= cr0 ? 1.3 + 0.08 * Math.sin(f * 0.05 + k * 1.7) : 1.08 + 0.14 * Math.sin(f * 0.11 + k * 1.7); }
+      let mt = 0, mh = 0;
+      for (let q = 0; q < ms.length; q++) { const m = ms[q], dd = Math.hypot(u0 - m.u, v0 - m.v); if (dd < 0.09) { const w = 1 - dd / 0.09; if (w > mt) { mt = w; mh = m.kind === 'healer' ? 160 : this.KINDS[m.kind].hue; } } }
+      if (mt > 0.02 && hp > 0.6) col = 'hsla(' + mh + ',' + (50 + 40 * mt).toFixed(0) + '%,' + (66 + 12 * mt).toFixed(0) + '%,' + fx2(Math.min(1, ink * (0.9 + 0.6 * mt))) + ')';
+      const pu = P.pu[k] += (x - P.pu[k]) * 0.28, pv = P.pv[k] += (y - P.pv[k]) * 0.28;
+      if (Math.abs(pu - x) + Math.abs(pv - y) > 0.0012) { g.strokeStyle = col.replace(/[\d.]+\)$/, fx2(ink * 0.22) + ')'); g.lineWidth = r * 1.1; g.beginPath(); g.moveTo(pu * W, pv * W); g.lineTo(X, Y); g.stroke(); }
+      this.dot(g, X, Y, r, col);
+      if (ah > 0.08 || fl > 0.1) this.dot(g, X - r * 0.32, Y - r * 0.32, r * 0.42, 'rgba(255,250,245,' + fx2(Math.min(0.9, ah * 1.4 + fl)) + ')');
+      if (this.aid.ripe && this.pq[k] > 0.05) { const xr = (f - this.pt[k]) / this.lifeOf(k), pkk = Math.max(0.001, this.PEAK); if (xr < 1) { const fr2 = Math.min(1, xr / pkk), rr2 = Math.max(r * 1.7, W * 0.0045 * this.dsc); g.lineWidth = xr >= pkk ? 1.4 : 0.9; g.strokeStyle = xr >= pkk ? 'rgba(255,214,120,' + fx2(0.5 + 0.4 * this.pq[k]) + ')' : 'rgba(' + Math.round(200 + 55 * fr2) + ',' + Math.round(175 + 30 * fr2) + ',' + Math.round(255 - 135 * fr2) + ',' + fx2(0.25 + 0.45 * this.pq[k]) + ')'; g.beginPath(); g.arc(X, Y, rr2, -1.5708, -1.5708 + fr2 * 6.2832); g.stroke(); } }
+      else if (this.pq[k] > 0.05 && prm < 0.2) { g.strokeStyle = 'rgba(200,175,255,' + fx2(0.1 + 0.25 * this.pq[k]) + ')'; g.lineWidth = 0.7; g.beginPath(); g.arc(X, Y, Math.max(r * 1.4, W * 0.0035), 0, 6.2832); g.stroke(); }
+      if (showCh && primed) { const c2 = Math.min(1, prm), hu = c2 < 0.33 ? 255 + c2 / 0.33 * 65 : (c2 < 0.66 ? 320 + (c2 - 0.33) / 0.33 * 60 : 20 + (c2 - 0.66) / 0.34 * 28); g.strokeStyle = 'hsla(' + (hu % 360).toFixed(0) + ',95%,' + (58 + 30 * c2).toFixed(0) + '%,' + fx2(0.2 + 0.75 * c2) + ')'; g.lineWidth = 0.7 + 1.1 * c2; g.beginPath(); g.arc(X, Y, Math.max(r * (1.3 + 0.9 * c2), W * 0.0035), 0, 6.2832); g.stroke(); }
+    }
+    g.globalCompositeOperation = 'lighter';
+    if (!this.noDebris) this.parts.forEach((q) => { const p = (f - q.t0) / q.life; g.strokeStyle = 'rgba(' + q.c + ',' + fx2(0.9 * (1 - p)) + ')'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(q.x * W, q.y * W); g.lineTo((q.x - q.vx * 4) * W, (q.y - q.vy * 4) * W); g.stroke(); });
+    if (this.condP && this.condP.length) {
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const RR = this.RR || 34;
+      for (const c of this.condP) { const rad = c.ring / RR * 0.72, wa = c.a + (this.ringRot ? this.ringRot[c.ring] || 0 : 0), tail = Math.min(0.5, 0.05 / Math.max(0.03, rad)), al = Math.min(0.9, c.s * 1.4), col = c.hard ? '255,214,150' : '205,180,255';
+        g.strokeStyle = 'rgba(' + col + ',' + fx2(al * 0.7) + ')'; g.lineWidth = 2; g.beginPath(); if (c.dir > 0) g.arc(0.5 * W, 0.5 * W, rad * W, wa - tail, wa); else g.arc(0.5 * W, 0.5 * W, rad * W, wa, wa + tail); g.stroke();
+        this.dot(g, c.u * W, c.v * W, 2.2, 'rgba(255,250,240,' + fx2(al) + ')'); }
+      g.globalCompositeOperation = 'source-over';
+    }
+    this.drawTargets(g, W, f);
+    this.drawObstacles(g, W, f);
+    this.drawInfection(g, W, f);
+    if (this.blightB) this.drawBlight(g, W, f);
+    if (this.press && pw && pw.len > 0.02 && !this.demo) {
+      const p = this.press, amp = Math.min(2.6, pw.A), spd = this.CUV * Math.min(2.6, 0.75 + 0.35 * amp * amp) * this.WS, nf = { u: p.ax, v: p.ay, dir: Math.atan2(-(p.py - p.ay), -(p.px - p.ax)), span: 0.55 - 0.25 * Math.min(1, pw.len / this.MAXPULL) };
+      let best = null;
+      g.globalCompositeOperation = 'lighter';
+      const nfF = { u: nf.u, v: nf.v, dir: nf.dir, span: nf.span, t0: f, amp: amp, spd: spd, hard: true, tauMul: 1 / this.WS }, news = [nfF].concat(this.makeReflections(nfF));
+      news.forEach((Aq) => this.fronts.forEach((B) => {
+        if (!B.hard || B.shock || (!Aq.refl && !B.refl)) return;
+        for (let t = 6; t <= 240 / this.WS; t += 6 / Math.min(1, this.WS)) {
+          const sa = this.strength(Aq, f + t), sb = this.strength(B, f + t), sv = Math.sqrt(Math.max(0, sa.s) * Math.max(0, sb.s));
+          if (sv < 0.08) continue;
+          const dx = B.u - Aq.u, dy = B.v - Aq.v, dd = Math.hypot(dx, dy), ra = sa.r, rb = sb.r;
+          if (dd < 1e-4 || dd > ra + rb || dd < Math.abs(ra - rb)) continue;
+          const a = (ra * ra - rb * rb + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, ra * ra - a * a)), mx = Aq.u + a * dx / dd, my = Aq.v + a * dy / dd;
+          [[mx - h * dy / dd, my + h * dx / dd], [mx + h * dy / dd, my - h * dx / dd]].forEach((q) => {
+            if (q[0] < 0 || q[0] > 1 || q[1] < 0 || q[1] > 1 || !this.inSpan(Aq, q[0], q[1]) || !this.inSpan(B, q[0], q[1])) return;
+            const r = W * 0.035; g.globalAlpha = Math.min(0.35, sv * 1.2); g.drawImage(this.lspr, q[0] * W - r, q[1] * W - r, r * 2, r * 2); g.globalAlpha = 1;
+          });
+        }
+      }));
+      this.fronts.forEach((B) => {
+        if (!B.hard || B.refl || B.shock) return;
+        for (let t = 4; t <= 200 / this.WS; t += 3 / Math.min(1, this.WS)) {
+          const ra = spd * t, sA = amp * Math.exp(-t * this.WS / 240) / Math.sqrt(1 + ra * 3), sb = this.strength(B, f + t), rb = sb.r, sv = Math.sqrt(sA * Math.max(0, sb.s));
+          if (sv < 0.12) continue;
+          const dx = B.u - nf.u, dy = B.v - nf.v, dd = Math.hypot(dx, dy);
+          if (dd < 1e-4 || dd > ra + rb || dd < Math.abs(ra - rb)) continue;
+          const a = (ra * ra - rb * rb + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, ra * ra - a * a)), mx = nf.u + a * dx / dd, my = nf.v + a * dy / dd;
+          [[mx - h * dy / dd, my + h * dx / dd], [mx + h * dy / dd, my - h * dx / dd]].forEach((q) => {
+            if (q[0] < 0 || q[0] > 1 || q[1] < 0 || q[1] > 1 || !this.inSpan(nf, q[0], q[1]) || !this.inSpan(B, q[0], q[1])) return;
+            this.dot(g, q[0] * W, q[1] * W, 1.6, 'rgba(255,236,200,' + fx2(Math.min(0.8, sv * 1.4)) + ')');
+            if (!best || sv > best.s) best = { u: q[0], v: q[1], s: sv };
+          });
+        }
+      });
+      if (best) { const x = best.u * W, y = best.v * W, r = 7; g.strokeStyle = 'rgba(255,236,200,0.85)'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.moveTo(x - r - 4, y); g.lineTo(x - r + 2, y); g.moveTo(x + r - 2, y); g.lineTo(x + r + 4, y); g.moveTo(x, y - r - 4); g.lineTo(x, y - r + 2); g.moveTo(x, y + r - 2); g.lineTo(x, y + r + 4); g.stroke(); }
+    }
+    if (!this.noSparkGlow) this.sparks.forEach((s) => {
+      if (!s.vis) return;
+      const x = s.u * W, y = s.v * W;
+      if (s.shock) { this.dot(g, x, y, 1.6, 'rgba(255,225,150,' + fx2(Math.min(0.9, s.s * 1.6)) + ')'); return; }
+      const a = Math.min(1, s.s * 2.2);
+      this.cel(g, x, y, W * (0.018 + s.s * 0.03), '255,200,120', a);
+      this.dot(g, x, y, 1.2 + s.s * 2.5, 'rgba(255,250,240,' + fx2(0.5 + 0.5 * a) + ')');
+    });
+    ms.forEach((m) => {
+      if (m.kind === 'healer') { const x = m.u * W, y = m.v * W, fade = Math.min(1, (f - m.born) / 40), flap = 0.6 + 0.4 * Math.abs(Math.sin(f * 0.18 + m.ph)); this.cel(g, x, y, W * 0.085, '120,235,200', 0.55 * fade); g.fillStyle = 'rgba(200,255,235,' + fx2(0.8 * fade) + ')'; g.beginPath(); g.ellipse(x - 5 * flap, y, 6.5 * flap, 4.2, -0.5, 0, 6.2832); g.fill(); g.beginPath(); g.ellipse(x + 5 * flap, y, 6.5 * flap, 4.2, 0.5, 0, 6.2832); g.fill(); this.dot(g, x, y, 2, 'rgba(240,255,250,' + fx2(0.95 * fade) + ')'); return; }
+      const x = m.u * W, y = m.v * W, K = this.KINDS[m.kind], rgb = this.hrgb(K.hue, 0.8, 0.66), fade = Math.min(1, (f - m.born) / 40);
+      const flap = 0.6 + 0.4 * Math.abs(Math.sin(f * 0.22 + m.px));
+      this.cel(g, x, y, W * 0.07, rgb, 0.9 * fade);
+      g.fillStyle = 'hsla(' + K.hue + ',80%,80%,' + fx2(0.85 * fade) + ')';
+      g.beginPath(); g.ellipse(x - 5 * flap, y, 6.5 * flap, 4.2, -0.5, 0, 6.2832); g.fill();
+      g.beginPath(); g.ellipse(x + 5 * flap, y, 6.5 * flap, 4.2, 0.5, 0, 6.2832); g.fill();
+      this.dot(g, x, y, 2, 'rgba(255,248,240,' + fx2(0.95 * fade) + ')');
+    });
+    this.emitters.forEach((em) => this.cel(g, em.u * W, em.v * W, W * 0.04, '200,160,255', 0.9));
+    this.flares = this.flares.filter((fl) => f - fl.t0 < 70);
+    this.flares.forEach((fl) => {
+      const p = (f - fl.t0) / 70, x = fl.u * W, y = fl.v * W, big = fl.big ? 1 : 0.45, R = W * 0.2 * big * Math.pow(p, 0.55);
+      if (fl.kind === 'launch') { this.cel(g, x, y, W * 0.06 * (1 - p), '255,200,150', 0.6 * (1 - p)); return; }
+      if (fl.kind === 'sun') { this.cel(g, x, y, W * 1.1 * Math.min(1, p * 3), '255,190,120', 0.9 * (1 - p)); return; }
+      const core = fl.kind === 'pink' ? '255,140,210' : (fl.kind === 'moth' ? this.hrgb(fl.hue, 0.85, 0.66) : (fl.kind === 'tap' ? '200,185,240' : '255,175,60'));
+      if (fl.kind === 'tap') { if (p < 0.5) { g.lineWidth = 1.2; g.strokeStyle = 'rgba(220,205,250,' + fx2(0.7 * (1 - p * 2)) + ')'; g.beginPath(); g.arc(x, y, W * 0.03 * (0.4 + p * 2), 0, 6.2832); g.stroke(); } return; }
+      this.cel(g, x, y, W * 0.13 * big * (1 - p * 0.4), core, 1 - p);
+      if (p < 0.25) this.dot(g, x, y, W * 0.018 * big * (1 - p * 4), 'rgba(255,252,240,' + fx2(1 - p * 4) + ')');
+    });
+    this.collapses = this.collapses.filter((cl) => f - cl.t0 < 18);
+    this.collapses.forEach((cl) => {
+      const p = (f - cl.t0) / 18, e2 = p * p, cx = (cl.u + (cl.tu - cl.u) * e2) * W, cy = (cl.v + (cl.tv - cl.v) * e2) * W, rr = cl.r * (1 - e2) * W;
+      g.strokeStyle = 'rgba(255,150,215,' + (0.85 * (1 - p)).toFixed(2) + ')'; g.lineWidth = 2;
+      g.beginPath();
+      if (cl.dir !== undefined) g.arc(cx, cy, Math.max(0.5, rr), cl.dir - 0.55, cl.dir + 0.55); else g.arc(cx, cy, Math.max(0.5, rr), 0, 6.2832);
+      g.stroke();
+    });
+    if (this.press) {
+      const p = this.press;
+      if (p.grab) this.cel(g, p.ax * W, p.ay * W, W * 0.07, '255,140,210', 0.8);
+      if (pw.len > 0.01) { g.strokeStyle = 'rgba(255,214,170,' + fx2(0.25 + 0.5 * pw.pow) + ')'; g.lineWidth = 0.75 + pw.pow * 1.4; g.beginPath(); g.moveTo(p.ax * W, p.ay * W); g.lineTo(p.px * W, p.py * W); g.stroke(); }
+      const rad = (0.02 + 0.03 * pw.A) * W;
+      g.setLineDash([2, 4]); g.strokeStyle = 'rgba(255,200,150,' + fx2(0.35 + 0.4 * pw.pow) + ')'; g.lineWidth = 1;
+      g.beginPath(); g.arc(p.ax * W, p.ay * W, rad, 0, 6.2832); g.stroke(); g.setLineDash([]);
+    }
+    g.globalCompositeOperation = 'source-over';
+    if (this.demo && this.demo.ghost.vis) {
+      const gh = this.demo.ghost, x = gh.u * W, y = gh.v * W;
+      g.fillStyle = gh.down ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.1)'; g.beginPath(); g.arc(x, y, gh.down ? 13 : 16, 0, 6.2832); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, gh.down ? 13 : 16, 0, 6.2832); g.stroke();
+    }
+    g.restore();
+    if (this.noHud) return;
+    const bx = 12, by = 12, bw = Math.min(180, W * 0.4), bh = 6;
+    g.font = '500 12px Inter, system-ui, sans-serif'; g.textBaseline = 'top'; g.textAlign = 'left';
+    if (!this.demo) {
+      if (this.obj === 'infection') {
+        const cov = this.infN / Math.max(1, this.onN), L = this.LOSE;
+        g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(bx, by, bw, bh);
+        g.fillStyle = 'rgba(120,255,150,0.9)'; g.fillRect(bx, by, bw * Math.min(1, cov / L), bh);
+        g.fillStyle = 'rgba(236,222,230,0.85)'; g.fillText('Blob ' + Math.round(100 * cov) + '% · burn it all to win · lose at ' + Math.round(100 * L) + '%', bx, by + 12);
+      } else {
+      g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(bx, by, bw, bh);
+      const ob = this.obj || 'clear', hd = this.hearts.filter((h) => !h.alive).length, wo = this.wins.filter((w) => w.open >= 0.4).length, mf = this.mothsT.filter((m) => m.state === 'free').length, ml = this.mothsT.filter((m) => m.state === 'dead').length;
+      const BB = this.blightB, prog = ob === 'blight' && BB ? (BB.alive ? (BB.exposed ? 0.7 + 0.3 * (1 - BB.core) : 0.7 * (1 - BB.r.reduce((a, b) => a + b, 0) / BB.baseMass) / 0.7) : 1) : ob === 'hearts' ? hd / Math.max(1, this.hearts.length) : ob === 'windows' ? wo / Math.max(1, this.wins.length) : ob === 'moths' ? (mf + ml) / Math.max(1, this.mothsT.length) : this.cleared / this.GOAL;
+      g.fillStyle = ob === 'hearts' || ob === 'blight' ? 'rgba(130,255,180,0.9)' : 'rgba(255,175,60,0.95)'; g.fillRect(bx, by, bw * Math.min(1, prog), bh);
+      if (this.holdT > 0 && this.HOLD > 0) { g.fillStyle = 'rgba(255,240,200,0.95)'; g.fillRect(bx, by + 8, bw * Math.min(1, this.holdT / this.HOLD), 3); }
+      g.fillStyle = 'rgba(236,222,230,0.85)'; g.fillText((ob === 'blight' && BB ? (BB.alive ? (BB.exposed ? 'Eye exposed: blast it' : 'Blight ' + Math.round(100 * BB.r.reduce((a, b) => a + b, 0) / BB.baseMass) + '%') : 'Blight burned') : ob === 'hearts' ? 'Hearts ' + hd + ' of ' + this.hearts.length : ob === 'windows' ? 'Windows open ' + wo + ' of ' + this.wins.length : ob === 'moths' ? 'Moths freed ' + mf + (ml ? ' · lost ' + ml : '') : 'Gone ' + Math.round(this.cleared * 100) + '% of ' + Math.round(this.GOAL * 100) + '%') + (this.holdT > 0 && this.HOLD > 0 ? '  hold ' + Math.max(0, (this.HOLD - this.holdT) / 60).toFixed(1) + 's' : ''), bx, by + 14);
+      }
+      g.textAlign = 'right'; g.fillText('Taps ' + this.taps, W - 12, 10);
+      if (this.RATE_N > 0) { const used = (this.acts || []).filter((t) => f - t < this.RATE_W).sort((a, b) => a - b), deny = f - this.denyT < 24, py = this.TLIM > 0 ? 46 : 30;
+        for (let q = 0; q < this.RATE_N; q++) {
+          const x = W - 16 - (this.RATE_N - 1 - q) * 13, ui = q - (this.RATE_N - used.length);
+          g.lineWidth = 1.2; g.strokeStyle = deny ? 'rgba(170,240,200,0.9)' : 'rgba(236,222,230,0.5)';
+          g.beginPath(); g.arc(x, py, 4, 0, 6.2832); g.stroke();
+          if (ui < 0) { g.fillStyle = 'rgba(241,230,236,0.9)'; g.beginPath(); g.arc(x, py, 4, 0, 6.2832); g.fill(); }
+          else { const fr = (f - used[ui]) / this.RATE_W; g.fillStyle = 'rgba(241,230,236,0.45)'; g.beginPath(); g.moveTo(x, py); g.arc(x, py, 4, -1.5708, -1.5708 + fr * 6.2832); g.closePath(); g.fill(); }
+        } }
+      if (this.TLIM > 0) { const left = this.tStart < 0 ? this.TLIM : Math.max(0, this.TLIM - (this.frame - this.tStart)), sec = Math.ceil(left / 60); g.fillStyle = left < 600 ? 'rgba(170,240,200,0.95)' : 'rgba(236,222,230,0.85)'; g.fillText(Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'), W - 12, 28); }
+      if (this.echo > 0) { g.textAlign = 'left'; g.fillStyle = 'rgba(255,160,210,0.9)'; g.fillText('Echo ×' + this.echo, bx, by + 30); }
+    } else { g.fillStyle = 'rgba(236,222,230,0.85)'; g.fillText('How to play · touch to take over', bx, by); }
+    g.textAlign = 'center';
+    if (this.demo && this.demo.cap) {
+      g.font = '500 15px Inter, system-ui, sans-serif';
+      const words = this.demo.cap.split(' '), lines = []; let line = '';
+      words.forEach((w) => { const tst = line ? line + ' ' + w : w; if (g.measureText(tst).width > W - 60 && line) { lines.push(line); line = w; } else line = tst; });
+      lines.push(line);
+      const lh = 21, boxH = lines.length * lh + 18, y0 = W - boxH - 14;
+      g.fillStyle = 'rgba(20,14,24,0.82)'; g.beginPath(); if (g.roundRect) g.roundRect(18, y0, W - 36, boxH, 10); else g.rect(18, y0, W - 36, boxH); g.fill();
+      g.fillStyle = 'rgba(246,236,242,0.97)'; lines.forEach((l, i) => g.fillText(l, W / 2, y0 + 10 + i * lh));
+    }
+    if (!this.demo && this.done >= 0 && f - this.done > 80) {
+      const a = Math.min(1, (f - this.done - 80) / 50), y0 = W * 0.42 + (1 - a) * 10;
+      g.fillStyle = 'rgba(20,14,24,' + fx2(0.35 * a) + ')'; g.fillRect(0, y0 - 40, W, 128);
+      g.font = '600 26px "Space Grotesk", sans-serif'; g.fillStyle = 'rgba(255,236,205,' + fx2(0.95 * a) + ')'; g.fillText(this.obj === 'infection' ? 'Cured' : this.obj === 'blight' ? '' : this.obj === 'moths' ? (this.mothsT.every((m) => m.state === 'free') ? 'Every moth flew' : 'Some moths flew') : 'Night broken', W / 2, y0);
+      g.font = '600 22px "Space Grotesk", sans-serif'; g.fillText(this.obj === 'moths' ? '★'.repeat(this.mothsT.filter((m) => m.state === 'free').length) + '☆'.repeat(this.mothsT.filter((m) => m.state !== 'free').length) : (this.taps <= 12 ? '★★★' : (this.taps <= 20 ? '★★☆' : '★☆☆')), W / 2, y0 + 32);
+      g.font = '500 13px Inter, sans-serif'; g.fillStyle = 'rgba(255,236,205,' + fx2(0.8 * a) + ')'; g.fillText(this.taps + ' taps' + (this.tStart >= 0 ? ' · ' + ((this.done - this.tStart) / 60).toFixed(1) + 's' : ''), W / 2, y0 + 58);
+      if (f - this.done > 150) g.fillText('Tap for a new sheet', W / 2, y0 + 80);
+    }
+    if (!this.demo && this.lost >= 0) {
+      const a = Math.min(1, (f - this.lost) / 40);
+      g.fillStyle = 'rgba(20,14,24,' + fx2(0.5 * a) + ')'; g.fillRect(0, W * 0.42 - 40, W, 110);
+      g.font = '600 26px "Space Grotesk", sans-serif'; g.fillStyle = 'rgba(170,240,200,' + fx2(0.95 * a) + ')'; g.fillText(this.obj === 'infection' ? 'Overwhelmed' : 'The night holds', W / 2, W * 0.42);
+      g.font = '500 13px Inter, sans-serif'; g.fillStyle = 'rgba(236,222,230,' + fx2(0.85 * a) + ')'; g.fillText(this.obj === 'infection' ? 'Tap for a new sheet' : 'Best ' + Math.round(this.best * 100) + '% of ' + Math.round(this.GOAL * 100) + '% · tap for a new sheet', W / 2, W * 0.42 + 30);
+    }
+    g.textAlign = 'left';
+  }
+  moth(g, x, y, s, flap, col, a) {
+    g.fillStyle = 'rgba(' + col + ',' + a.toFixed(2) + ')';
+    g.beginPath(); g.ellipse(x - s * 0.75 * flap, y, s * flap, s * 0.62, -0.5, 0, 6.2832); g.fill();
+    g.beginPath(); g.ellipse(x + s * 0.75 * flap, y, s * flap, s * 0.62, 0.5, 0, 6.2832); g.fill();
+    g.fillStyle = 'rgba(255,250,240,' + Math.min(1, a + 0.1).toFixed(2) + ')'; g.beginPath(); g.ellipse(x, y, s * 0.22, s * 0.55, 0, 0, 6.2832); g.fill();
+  }
+  drawObstacles(g, W, f) {
+    g.globalCompositeOperation = 'lighter';
+    if (this.obsOn.mirror) this.mirrors.forEach((m) => { g.lineCap = 'round'; g.strokeStyle = 'rgba(170,220,255,0.18)'; g.lineWidth = 7; g.beginPath(); g.moveTo(m.ax * W, m.ay * W); g.lineTo(m.bx * W, m.by * W); g.stroke(); g.strokeStyle = 'rgba(225,240,255,0.85)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(m.ax * W, m.ay * W); g.lineTo(m.bx * W, m.by * W); g.stroke(); });
+    if (this.beacon && this.obsOn.beacon) { const b = this.beacon, x = b.u * W, y = b.v * W, since = f - b.lastT, glow = Math.max(0, 1 - since / 30), prep = Math.max(0, 1 - (b.next - f) / 40), s2 = W * 0.012 * (1 + 0.4 * glow + 0.25 * prep);
+      this.cel(g, x, y, s2 * 3.2, '200,170,255', 0.25 + 0.5 * glow + 0.2 * prep);
+      g.fillStyle = 'rgba(235,220,255,0.9)'; g.beginPath(); g.moveTo(x, y - s2); g.lineTo(x + s2 * 0.6, y); g.lineTo(x, y + s2); g.lineTo(x - s2 * 0.6, y); g.closePath(); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+  }
+  drawBlight(g, W, f) {
+    const B = this.blightB, fx2 = (x) => x.toFixed(2);
+    if (!B.alive) { const p = (f - B.deadT) / 90; if (p < 1) { g.globalCompositeOperation = 'lighter'; this.cel(g, B.x * W, B.y * W, W * 0.15 * (0.5 + p), '120,255,170', 0.5 * (1 - p)); g.globalCompositeOperation = 'source-over'; } return; }
+    const n = B.n, pts = [];
+    for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + B.spin, rr = B.r[i] * (1 + 0.05 * Math.sin(f * 0.05 + i * 1.7) + 0.03 * Math.sin(f * 0.13 + i * 0.9)); pts.push([(B.x + Math.cos(a) * rr) * W, (B.y + Math.sin(a) * rr) * W]); }
+    const path = () => { g.beginPath(); for (let i = 0; i <= n; i++) { const p0 = pts[i % n], p1 = pts[(i + 1) % n], mx = (p0[0] + p1[0]) / 2, my = (p0[1] + p1[1]) / 2; if (i === 0) g.moveTo(mx, my); else g.quadraticCurveTo(p0[0], p0[1], mx, my); } g.closePath(); };
+    const cx = B.x * W, cy = B.y * W, R0 = Math.max(...B.r) * W;
+    g.globalCompositeOperation = 'source-over';
+    const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R0 * 1.1); gr.addColorStop(0, 'rgba(8,26,20,0.95)'); gr.addColorStop(0.7, 'rgba(12,40,30,0.9)'); gr.addColorStop(1, 'rgba(20,70,48,0.85)');
+    path(); g.fillStyle = gr; g.fill();
+    g.globalCompositeOperation = 'lighter';
+    g.strokeStyle = 'rgba(90,255,160,0.10)'; g.lineWidth = 7; path(); g.stroke();
+    const regrow = B.r.reduce((a, r, i) => a + Math.max(0, B.base[i] - r), 0) / B.baseMass;
+    g.strokeStyle = 'rgba(130,255,180,' + fx2(0.45 + 0.35 * regrow * (0.5 + 0.5 * Math.sin(f * 0.12))) + ')'; g.lineWidth = 1.6; path(); g.stroke();
+    for (let i = 0; i < n; i += 3) { const p = pts[i]; g.strokeStyle = 'rgba(110,230,160,0.12)'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo((cx + p[0]) / 2 + Math.sin(f * 0.02 + i) * 6, (cy + p[1]) / 2 + Math.cos(f * 0.02 + i) * 6, p[0], p[1]); g.stroke(); }
+    for (let i = 0; i < n; i++) if (B.burn[i] > 0.05) { const p = pts[i], b = Math.min(1, B.burn[i]); this.cel(g, p[0], p[1], W * (0.012 + 0.02 * b), '255,140,50', 0.6 * b); if (Math.random() < b * 0.5) this.dot(g, p[0] + (Math.random() - 0.5) * 8, p[1] - Math.random() * 8, 1.2, 'rgba(255,220,160,0.9)'); }
+    const ex = B.exposed, look = Math.hypot(B.vx, B.vy) > 1e-5 ? Math.atan2(B.vy, B.vx) : 0, eo = W * 0.012 * Math.min(1, Math.hypot(B.vx, B.vy) / 0.002), ewx = cx + Math.cos(look) * eo, ewy = cy + Math.sin(look) * eo, beat = Math.pow(Math.max(0, Math.sin(f * (ex ? 0.2 : 0.07))), 4);
+    this.cel(g, ewx, ewy, W * (ex ? 0.035 : 0.018) * (1 + 0.3 * beat), ex ? '170,255,200' : '110,255,170', ex ? 0.9 : 0.55);
+    this.dot(g, ewx, ewy, W * (ex ? 0.007 : 0.004), 'rgba(220,255,235,0.95)');
+    if (ex) { g.strokeStyle = 'rgba(190,255,210,0.8)'; g.lineWidth = 1.4; g.beginPath(); g.arc(ewx, ewy, W * 0.022, -1.5708, -1.5708 + Math.max(0, B.core) * 6.2832); g.stroke(); }
+    if (ex) { g.setLineDash([3, 5]); g.strokeStyle = 'rgba(190,255,210,' + fx2(0.35 + 0.25 * beat) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, W * 0.045, 0, 6.2832); g.stroke(); g.setLineDash([]); }
+    g.globalCompositeOperation = 'source-over';
+  }
+  drawTargets(g, W, f) {
+    const P = this.P;
+    g.globalCompositeOperation = 'lighter';
+    this.hearts.forEach((h) => {
+      const x = P.u[h.k] * W, y = P.v[h.k] * W;
+      if (h.alive) {
+        const beat = Math.pow(Math.max(0, Math.sin(f * 0.09)), 6), hit = h.hitT && f - h.hitT < 12 ? 1 - (f - h.hitT) / 12 : 0, r = W * (0.032 + 0.008 * beat);
+        g.globalAlpha = 0.55 + 0.35 * beat; g.drawImage(this.gspr, x - r, y - r, r * 2, r * 2); g.globalAlpha = 1;
+        const hc = Math.min(1, this.pr[h.k]); this.dot(g, x, y, W * 0.006 * (1 + 0.3 * beat + 0.6 * hc), hc > 0.3 ? 'rgba(255,' + Math.round(225 - 60 * hc) + ',' + Math.round(200 - 120 * hc) + ',0.95)' : 'rgba(210,255,225,0.95)');
+        g.lineWidth = 1.6; g.strokeStyle = 'rgba(150,255,190,' + (0.45 + 0.5 * hit).toFixed(2) + ')'; g.beginPath(); g.arc(x, y, W * 0.018, -1.5708, -1.5708 + Math.max(0, h.hp) * 6.2832); g.stroke();
+      } else if (f - h.deadT < 120) { const p = (f - h.deadT) / 120; g.lineWidth = 1; g.strokeStyle = 'rgba(150,255,190,' + (0.5 * (1 - p)).toFixed(2) + ')'; g.beginPath(); g.arc(x, y, W * (0.02 + 0.06 * p), 0, 6.2832); g.stroke(); }
+    });
+    this.wins.forEach((w) => {
+      const x = w.u * W, y = w.v * W, r = w.r * W, op = Math.min(1, w.open / 0.4), on = w.open >= 0.4;
+      if (on) { g.globalAlpha = 0.18; g.drawImage(this.lspr, x - r * 1.4, y - r * 1.4, r * 2.8, r * 2.8); g.globalAlpha = 1; }
+      g.setLineDash([3, 5]); g.lineWidth = 1; g.strokeStyle = 'rgba(255,214,150,0.35)'; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke(); g.setLineDash([]);
+      g.lineWidth = on ? 2 : 1.4; g.strokeStyle = on ? 'rgba(255,226,170,0.95)' : 'rgba(255,214,150,0.75)'; g.beginPath(); g.arc(x, y, r, -1.5708, -1.5708 + op * 6.2832); g.stroke();
+    });
+    g.globalCompositeOperation = 'source-over';
+    this.mothsT.forEach((m) => {
+      const tr = Math.min(1, m.singe);
+      if (m.state === 'rest') {
+        const x = m.x * W, y = m.y * W, flap = 0.62 + 0.38 * Math.sin(f * (0.06 + 0.3 * tr) + m.ph), sz = W * 0.012, hit = Math.max(0, 1 - (f - m.hitT) / 10);
+        if (tr > 0.02) { g.globalCompositeOperation = 'lighter'; this.cel(g, x, y, sz * (2.2 + 2 * tr), '255,130,50', 0.25 + 0.45 * tr); g.globalCompositeOperation = 'source-over'; }
+        this.moth(g, x, y, sz * 1.08, flap, Math.round(60 + 60 * (1 - tr)) + ',' + Math.round(40 + 40 * (1 - tr)) + ',' + Math.round(40 + 30 * (1 - tr)), 0.5 * tr);
+        this.moth(g, x, y, sz * (1 - 0.18 * tr), flap, Math.round(236 + 19 * tr) + ',' + Math.round(228 - 100 * tr) + ',' + Math.round(205 - 150 * tr), 0.95);
+        if (hit > 0) { g.globalCompositeOperation = 'lighter'; this.cel(g, x, y, sz * 3, '255,240,210', 0.8 * hit); g.globalCompositeOperation = 'source-over'; }
+      } else if (m.state === 'free' && f - m.t < 120) {
+        const p = (f - m.t) / 120, th = p * 9 + m.ph, x = (m.u0 + Math.cos(th) * 0.03 * p) * W, y = (m.v0 - p * 0.4 + Math.sin(th) * 0.015 * p) * W;
+        this.moth(g, x, y, W * 0.012 * (1 + p * 0.3), 0.5 + 0.5 * Math.abs(Math.sin(f * 0.35)), '255,238,205', 0.95 * (1 - p));
+      } else if (m.state === 'dead' && f - m.t < 90) {
+        const p = (f - m.t) / 90; g.save(); g.translate(m.x * W, m.y * W); g.rotate(Math.sin((f - m.t) * 0.3) * 0.9 * (1 - p) + p * 2.2);
+        this.moth(g, 0, 0, W * 0.012 * (1 - p * 0.5), 0.35 + 0.15 * Math.sin((f - m.t) * 0.9), Math.round(90 - 50 * p) + ',' + Math.round(70 - 40 * p) + ',' + Math.round(60 - 30 * p), 0.85 * (1 - p)); g.restore();
+      }
+      if (m.fl.length) {
+        g.globalCompositeOperation = 'lighter';
+        m.fl.forEach((q) => { const a = f - q.t0, p = a / q.life, x = (m.x + q.ox + q.vx * a) * W, y = (m.y + q.oy - 0.0014 * a) * W + Math.sin(a * 0.6 + q.ox * 300) * 1.2, r = W * 0.007 * q.s * (1 - p * 0.7);
+          this.cel(g, x, y, r * 2.4, '255,' + Math.round(150 - 90 * p) + ',' + Math.round(50 - 40 * p), 0.55 * (1 - p)); this.dot(g, x, y, r * 0.55 * (1 - p), 'rgba(255,' + Math.round(244 - 60 * p) + ',' + Math.round(200 - 140 * p) + ',' + (0.9 * (1 - p)).toFixed(2) + ')'); });
+        g.globalCompositeOperation = 'source-over';
+      }
+    });
+  }
+  drawPanel() {
+    const el = this.pv; if (!el || !this.slDirty) return;
+    const w = el.clientWidth; if (!w) return;
+    const RH = 48, dpr = Math.min(2, window.devicePixelRatio || 1), H = Math.ceil(this.SL.length / 2) * RH, cw = w / 2;
+    if (el.width !== Math.round(w * dpr) || el.height !== Math.round(H * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(H * dpr); }
+    const g = el.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, H);
+    const foc = document.activeElement === el;
+    this.SL.forEach((S, i) => {
+      const y = Math.floor(i / 2) * RH, c0 = (i % 2) * cw, v = S.get(), t = (v - S.min) / (S.max - S.min), x0 = c0 + 12, x1 = c0 + cw - 12, kx = x0 + t * (x1 - x0), ty = y + 33;
+      g.font = '500 12px Inter, system-ui, sans-serif'; g.textBaseline = 'middle';
+      g.textAlign = 'left'; g.fillStyle = '#c2b2bc'; g.fillText(S.label, x0, y + 12);
+      g.textAlign = 'right'; g.fillStyle = '#f1e6ec'; g.font = '600 12px Inter, system-ui, sans-serif'; g.fillText(S.fmt(+v.toFixed(2)), x1, y + 12);
+      g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = '#3e3340'; g.beginPath(); g.moveTo(x0, ty); g.lineTo(x1, ty); g.stroke();
+      g.strokeStyle = '#e8a06a'; g.beginPath(); g.moveTo(x0, ty); g.lineTo(kx, ty); g.stroke();
+      g.fillStyle = '#f1e6ec'; g.beginPath(); g.arc(kx, ty, this.slAct === i ? 9 : 7.5, 0, 6.2832); g.fill();
+      if (foc && this.slFocus === i) { g.strokeStyle = '#f1e6ec'; g.lineWidth = 2; g.beginPath(); g.arc(kx, ty, 12, 0, 6.2832); g.stroke(); }
+    });
+    this.slDirty = false;
+  }
+  loop() {
+    this.raf = requestAnimationFrame(() => this.loop());
+    const now = performance.now(), dt = this.lastT ? Math.min(100, now - this.lastT) : 16.67; this.lastT = now;
+    this.acc = (this.acc || 0) + dt; let steps = 0;
+    while (this.acc >= 16.67 && steps < 3) { this.frame++; this.update(); this.acc -= 16.67; steps++; }
+    if (steps === 3) this.acc = 0;
+    if (!steps) return;
+    const el = this.cv; if (!el) return;
+    const w = el.clientWidth; if (!w) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1, 1100 / w), px = Math.round(w * dpr);
+    if (el.width !== px) { el.width = px; el.height = px; }
+    const g = el.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.draw(g, w, dpr);
+    this.drawPanel();
+  }
+  componentDidMount() {
+    this.init();
+    try {
+      this.mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      this.reduced = this.mq.matches;
+      this.onMq = () => { this.reduced = this.mq.matches; };
+      this.mq.addEventListener('change', this.onMq);
+    } catch (e) {}
+    this.loop();
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+    if (this.mq && this.onMq) this.mq.removeEventListener('change', this.onMq);
+  }
+  renderVals() {
+    this.init();
+    const rv = { setCanvas: this.setCanvas, setPanel: this.setPanel, pwin: () => { this.previewWin(); this.slDirty = true; this.forceUpdate(); }, reset: this.hd.reset, watch: this.hd.watch, vnote: this.VNOTE[this.variant] };
+    for (let i = 0; i < 1; i++) { const o = !!this.obsOn[this.OBS[i]]; rv['x' + i] = this.setOb[i]; rv['xb' + i] = o ? '#f1e6ec' : 'transparent'; rv['xc' + i] = o ? '#18121a' : '#f1e6ec'; rv['xp' + i] = o ? 'true' : 'false'; }
+    for (let i = 0; i < 4; i++) { const o = !!(this.aid && this.aid[this.AIDS[i]]); rv['a' + i] = this.setA[i]; rv['ab' + i] = o ? '#f1e6ec' : 'transparent'; rv['ac' + i] = o ? '#18121a' : '#f1e6ec'; rv['ap' + i] = o ? 'true' : 'false'; }
+    for (let i = 0; i < 5; i++) { const o = (this.layout || 'rings') === this.LAYOUTS[i]; rv['l' + i] = this.setL[i]; rv['lb' + i] = o ? '#f1e6ec' : 'transparent'; rv['lc' + i] = o ? '#18121a' : '#f1e6ec'; rv['lp' + i] = o ? 'true' : 'false'; }
+    const chip = (pre, i, o, fn) => { rv[pre + i] = fn; rv[pre + 'b' + i] = o ? '#f1e6ec' : 'transparent'; rv[pre + 'c' + i] = o ? '#18121a' : '#f1e6ec'; rv[pre + 'p' + i] = o ? 'true' : 'false'; };
+    for (let i = 0; i < 5; i++) chip('f', i, !!this.FX[this.FXK[i]], this.setFX[i]);
+    for (let i = 0; i < 3; i++) chip('t', i, this.tab === i, this.setTab[i]);
+    rv.secR = this.tab === 0 ? 'flex' : 'none'; rv.secT = this.tab === 1 ? 'block' : 'none'; rv.secL = this.tab === 2 ? 'flex' : 'none';
+    rv.togMap = this.togMap; rv.mapShow = this.mapOpen ? 'flex' : 'none'; rv.mapName = this.MAPN[Math.max(0, this.LAYOUTS.indexOf(this.layout || 'rings'))]; rv.mapExp = this.mapOpen ? 'true' : 'false';
+    for (let i = 0; i < 4; i++) { const o = !!this.RT[i]; rv['r' + i] = this.setR[i]; rv['rb' + i] = o ? '#f1e6ec' : 'transparent'; rv['rc' + i] = o ? '#18121a' : '#f1e6ec'; rv['rp' + i] = o ? 'true' : 'false'; }
+    for (let i = 0; i < 7; i++) { const o = !!this.INF[this.INFK[i]]; rv['i' + i] = this.setI[i]; rv['ib' + i] = o ? '#f1e6ec' : 'transparent'; rv['ic' + i] = o ? '#18121a' : '#f1e6ec'; rv['ip' + i] = o ? 'true' : 'false'; }
+    for (let i = 0; i < 4; i++) { const o = this.objI === i; rv['o' + i] = this.setO[i]; rv['ob' + i] = o ? '#f1e6ec' : 'transparent'; rv['oc' + i] = o ? '#18121a' : '#f1e6ec'; rv['op' + i] = o ? 'true' : 'false'; }
+    for (let i = 0; i < 10; i++) { const o = this.variant === i; rv['v' + i] = this.setV[i]; rv['b' + i] = o ? '#f1e6ec' : 'transparent'; rv['c' + i] = o ? '#18121a' : '#f1e6ec'; rv['p' + i] = o ? 'true' : 'false'; }
+    return rv;
+  }
+}
