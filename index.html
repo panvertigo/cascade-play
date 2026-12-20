@@ -81,7 +81,8 @@ const OPTS = [
   ['Game', 's', 'Regrow', 'Regrow', 'How fast burned dots come back.'],
   ['Game', 'i', 'line', 'Map lines', 'Current and plant follow the map\'s own lines. Rings always does.'],
   ['Game', 'i', 'spin', 'Spin', 'Rings turn at different speeds. Rings map only.'],
-  ['Moves', 'i', 'move', 'Distinct moves', 'Tap freezes, two ripples make a wall, pull blasts. Off: the old game, where everything charges and burns.'],
+  ['Moves', 'i', 'move', 'Distinct moves', 'Tap freezes, crossing ripples freeze and wall, pull blasts. Off: the old game, where everything charges and burns.'],
+  ['Moves', 'i', 'boom', 'Crossings ignite', 'Crossing ripples freeze plant too, and walls ripen and blow up when you pull. Off: walls just bounce pulls.'],
   ['Moves', 's', 'Freeze lasts', 'Freeze lasts', 'How long frozen plant stays frozen.'],
   ['Moves', 's', 'Ripen peak', 'Ripen peak', 'How far through the freeze it is at its most explosive.'],
   ['Moves', 's', 'Tap rest', 'Tap rest', 'Rest this long and the next tap is full strength. Keep a steady beat and taps stack.'],
@@ -148,8 +149,10 @@ $('gear').onclick = () => openMenu(menu.hidden);
 $('again').onclick = () => { openMenu(false); rv.reset(); };
 $('uibtn').onclick = () => { openMenu(false); document.body.classList.toggle('bare'); };
 addEventListener('keydown', (e) => { if (e.key === 'Escape') openMenu(false); });
+// a phone's list picker can pass its closing tap through to the board; that tap must not close the menu
+let pickT = -1e9; for (const s of [maps, greens]) { s.addEventListener('change', () => s.blur()); s.addEventListener('blur', () => { pickT = performance.now(); }); }
 // a tap outside the open menu only closes it
-addEventListener('pointerdown', (e) => { if (!menu.hidden && e.target === $('board')) { openMenu(false); e.stopPropagation(); e.preventDefault(); } }, true);
+addEventListener('pointerdown', (e) => { if (!menu.hidden && e.target === $('board')) { const a = document.activeElement; if (a === maps || a === greens) a.blur(); else if (performance.now() - pickT > 600) openMenu(false); e.stopPropagation(); e.preventDefault(); } }, true);
 // turning the phone changes the field; small changes (browser bars sliding) don't restart the game
 addEventListener('resize', () => { const a = shape(); if (Math.abs(Math.log(a / game.asp)) > 0.25) { game.asp = a; game.build(); rv.reset(); } });
 const clock = (f) => { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
