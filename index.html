@@ -47,9 +47,9 @@ let rv = game.renderVals();
 const GROUPS = [
   { el: 'tabs', pre: 't', names: ['Rules', 'Tuning', 'Look'] },
   { el: 'maps', pre: 'l', names: ['Rings', 'Sunflower', 'Twin', 'Petals', 'Hex'] },
-  { el: 'rules', pre: 'i', names: ['Resistance', 'Colors', 'Spores', 'Counter-pulse', 'Splitting', 'Spin', 'Enclose', 'Map lines', 'Flinch'] },
+  { el: 'rules', pre: 'i', names: ['Resistance', 'Colors', 'Spores', 'Counter-pulse', 'Splitting', 'Spin', 'Enclose', 'Map lines', 'Flinch', 'Sprout'] },
   { el: 'resists', pre: 'r', names: ['Taps', 'Pulls', 'Crossings', 'Conduction'] },
-  { el: 'secL', pre: 'f', names: ['Burn flash', 'Hole light', 'Charge color', 'Crossing trails', 'Wave line', 'Death flash', 'Blob outline'] },
+  { el: 'secL', pre: 'f', names: ['Burn flash', 'Hole light', 'Charge color', 'Crossing trails', 'Wave line', 'Death flash', 'Blob outline', 'Streaks'] },
 ];
 for (const G of GROUPS) G.names.forEach((n, i) => {
   const b = document.createElement('button'); b.className = 'chip'; b.textContent = n; b.dataset.k = G.pre + i; b.dataset.p = G.pre + 'p' + i;
