@@ -85,6 +85,9 @@ const OPTS = [
   ['Moves', 'i', 'move', 'Distinct moves', 'Tap freezes, crossing ripples freeze and wall, pull blasts. Off: the old game, where everything charges and burns.'],
   ['Moves', 'i', 'boom', 'Crossings ignite', 'Crossing ripples freeze plant too, and walls ripen and blow up when you pull. Off: walls just bounce pulls.'],
   ['Moves', 'i', 'ric', 'Lines bounce', 'Priming lines bounce once off walls and the screen edge.'],
+  ['Moves', 'i', 'gold', 'Gold rush', 'Gold blasts chain much further. Pull too early and it only fizzles.'],
+  ['Moves', 'i', 'fuse', 'Long fuse', 'The further a blast burns along frozen plant, the bigger the burst at its end. Bounced lines count double.'],
+  ['Moves', 'i', 'grab', 'Catch the surge', 'Freeze a tentacle while it shoots out and the whole arm freezes. Blow it up and the blast runs into the body.'],
   ['Moves', 'i', 'slow', 'Slow-mo pull', 'Time slows while you hold a pull.'],
   ['Moves', 's', 'Slow speed', 'Slow-mo speed', 'How fast time runs while you pull. Lower is slower.'],
   ['Moves', 's', 'Freeze lasts', 'Prime lasts', 'How long anything you freeze stays charged, plant and walls alike.'],
@@ -95,6 +98,7 @@ const OPTS = [
   ['Moves', 's', 'Conduction', 'Line current', 'How far a tap runs along the lines.'],
   ['Moves', 's', 'Burn size', 'Blast size', 'How far each explosion reaches.'],
   ['Moves', 's', 'Wave speed', 'Wave speed', 'How fast ripples move.'],
+  ['Plant', 's', 'Mood', 'Mood', 'Sleepy is big and slow. Quick is thin and restless. Shy curls up when hurt, and then lines bounce off it. Starts a new game.'],
   ['Plant', 's', 'Soak', 'Soak', 'How fast ripples fade inside green. Primed plant lets them through.'],
   ['Plant', 's', 'Drift', 'Drift', 'The plant wanders by itself. Blasts shove it, pulls drag it, primed bits pin it.'],
   ['Plant', 's', 'Jelly', 'Jelly', 'How soft the plant is. Ripples shove it, pulls stretch it toward your hand, ice goes stiff.'],
@@ -140,7 +144,7 @@ for (const [g, kind, key, name, info] of OPTS) {
     const S = game.SL.find((q) => q.label === key), val = el('b'), inp = el('input', { type: 'range', min: S.min, max: S.max, step: S.step }); inp.setAttribute('aria-label', name);
     const show = () => { inp.value = S.get(); val.textContent = S.fmt(+S.get().toFixed(2)); };
     // these restart the game, so only apply them on release
-    inp.oninput = () => { if (key === 'Dot density' || key === 'Starting size') val.textContent = S.fmt(+inp.value); else { S.set(+inp.value); show(); } }; inp.onchange = () => { S.set(+inp.value); show(); };
+    inp.oninput = () => { if (key === 'Dot density' || key === 'Starting size' || key === 'Mood') val.textContent = S.fmt(+inp.value); else { S.set(+inp.value); show(); } }; inp.onchange = () => { S.set(+inp.value); show(); };
     refresh.push(show); box.append(el('div', { className: 'sl' }, label, val), hint, inp);
   } else {
     const get = () => !!(kind === 'i' ? game.INF[key] : kind === 'f' ? game.FX[key] : game.RT[key]), flip = kind === 'i' ? game.setI[game.INFK.indexOf(key)] : kind === 'f' ? game.setFX[game.FXK.indexOf(key)] : game.setR[key];
@@ -165,7 +169,7 @@ addEventListener('resize', () => { const a = shape(); if (Math.abs(Math.log(a / 
 const clock = (f) => { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const hud = () => {
   const end = Math.max(game.done, game.lost), t = game.tStart < 0 ? 0 : (end >= 0 ? end : game.frame) - game.tStart;
-  $('name').textContent = game.MAPN[Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings'))] + ' · ' + game.taps + (game.taps === 1 ? ' move' : ' moves');
+  $('name').textContent = game.MAPN[Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings'))] + (game.md && game.md.name ? ' · ' + game.md.name : '') + ' · ' + game.taps + (game.taps === 1 ? ' move' : ' moves');
   $('timer').textContent = clock(t);
   const m = $('msg'), show = end >= 0 && game.frame - end > 80; if (show && m.hidden) m.innerHTML = '<b>' + (game.done >= 0 ? 'Cured' : 'Overgrown') + '</b><br>' + clock(t) + ' · ' + game.taps + ' moves<br><small>Tap to go again</small>'; m.hidden = !show;
 };
