@@ -57,7 +57,7 @@ class Component extends DCLogic {
     this.setL = [0, 1, 2, 3, 4].map((i) => () => { this.layout = this.LAYOUTS[i]; this.mapOpen = false; this.demo = null; this.build(); this.newSheet(); this.forceUpdate(); });
     this.OBJS = ['clear', 'hearts', 'windows', 'blight', 'infection']; this.objI = this.objI === undefined ? 4 : this.objI;
     this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt']; this.FRAG_MIN = 10; this.CORE_AGE = 900;
-    this.FX = { burn: 1, light: 0, charge: 1, trail: 1, wave: 0, die: 1 }; this.FXK = ['burn', 'light', 'charge', 'trail', 'wave', 'die'];
+    this.FX = { burn: 1, light: 0, charge: 1, trail: 1, wave: 0, die: 1, rim: 0 }; this.FXK = ['burn', 'light', 'charge', 'trail', 'wave', 'die', 'rim'];
     this.setFX = this.FXK.map((key) => () => { this.FX[key] = this.FX[key] ? 0 : 1; if (key === 'trail') { this.aid = Object.assign({}, this.aid, { trail: !!this.FX.trail }); this.trailP = []; } this.forceUpdate(); });
     this.tab = 0; this.setTab = [0, 1, 2].map((i) => () => { this.tab = i; this.slDirty = true; this.forceUpdate(); });
     this.mapOpen = false; this.togMap = () => { this.mapOpen = !this.mapOpen; this.forceUpdate(); };
@@ -928,7 +928,13 @@ class Component extends DCLogic {
     }
     const B = this.blob, pul = 0.5 + 0.5 * Math.sin(this.frame * 0.05);
     g.save(); g.globalCompositeOperation = 'source-over';
-    g.fillStyle = 'rgba(46,128,72,' + (0.26 + 0.04 * pul).toFixed(3) + ')'; g.fill(fill);
+    const rim = this.FX && this.FX.rim;
+    g.fillStyle = 'rgba(46,128,72,' + ((rim ? 0.26 : 0.34) + 0.04 * pul).toFixed(3) + ')'; g.fill(fill);
+    if (!rim) { // no outline: the edge just fades out
+      g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = 'rgba(46,128,72,0.07)';
+      for (const w of [0.008, 0.018, 0.03, 0.044]) { g.lineWidth = W * w; g.stroke(line); }
+      g.restore(); return;
+    }
     g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.lineCap = 'round';
     g.strokeStyle = 'rgba(110,255,150,0.16)'; g.lineWidth = 6; g.stroke(line);
     g.strokeStyle = 'rgba(170,255,190,' + (B && B.state !== 'calm' ? 0.95 : 0.7).toFixed(2) + ')'; g.lineWidth = 1.6; g.stroke(line);
