@@ -19,17 +19,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#140f17;touch-action:n
 #timer{left:50%;top:var(--t);line-height:40px;transform:translateX(-50%);font-size:20px;font-weight:600}
 .pill{-webkit-appearance:none;appearance:none;position:fixed;margin:0;height:27px;padding:0 11px;font:inherit;font-size:12px;line-height:25px;color:#fff;opacity:.85;text-shadow:0 1px 4px #000a;background:#0000002e;border:1px solid #ffffff2e;border-radius:999px;cursor:pointer}
 .pill::before{content:'';position:absolute;inset:-9px -6px}
-#gear{right:var(--r);top:calc(var(--t) + 7px)}
+#gear{right:var(--r);top:calc(var(--t) + 33px)}
+#build{position:fixed;right:var(--r);top:var(--t);line-height:28px;text-align:right;font-size:11px;opacity:.6;pointer-events:none;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000a} /* set on every publish, like the surf game */
 #again{right:var(--r);bottom:var(--b)}
 #uibtn{position:fixed;left:env(safe-area-inset-left);top:50%;width:30px;height:84px;margin-top:-42px;padding:0;border:0;background:none;touch-action:none;cursor:pointer}
 #uibtn i{position:absolute;left:8px;top:12px;width:5px;height:60px;border-radius:3px;background:#ffffff4d;box-shadow:0 1px 3px #0006;opacity:.35;transition:opacity .5s}
-body.bare .hud,body.bare .pill{opacity:0;pointer-events:none}
+body.bare .hud,body.bare .pill,body.bare #build{opacity:0;pointer-events:none}
 body.bare #uibtn i{opacity:.12}
 #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-size:15px;line-height:1.5;background:#1b1740d9;border:1px solid #ffffff2e;padding:14px 22px;border-radius:14px;pointer-events:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #msg b{font-size:22px;color:#ffd6ec}
 #msg small{opacity:.7}
 [hidden]{display:none!important}
-#settings{position:fixed;right:var(--r);top:calc(var(--t) + 42px);width:min(296px,calc(100vw - 28px));padding:4px 12px 12px;box-sizing:border-box;background:#1b1740d9;border:1px solid #ffffff2e;border-radius:14px;box-shadow:0 6px 24px #0007;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;max-height:calc(100vh - 86px);max-height:calc(100dvh - 86px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;font-variant-numeric:tabular-nums}
+#settings{position:fixed;right:var(--r);top:calc(var(--t) + 68px);width:min(296px,calc(100vw - 28px));padding:4px 12px 12px;box-sizing:border-box;background:#1b1740d9;border:1px solid #ffffff2e;border-radius:14px;box-shadow:0 6px 24px #0007;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;max-height:calc(100vh - 86px);max-height:calc(100dvh - 86px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;font-variant-numeric:tabular-nums}
 #settings{scrollbar-width:none}
 #settings::-webkit-scrollbar{display:none}
 #settings .sl,#settings .tg{display:flex;justify-content:space-between;align-items:center;margin:7px 0 1px;opacity:.94}
@@ -58,6 +59,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <canvas id="board" role="img" aria-label="Game field. Tap to send ripples; pull and release to blast."></canvas>
 <div class="hud" id="name"></div>
 <div class="hud" id="timer">0:00</div>
+<div id="pips" aria-hidden="true" style="position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none"><i></i><i></i></div>
+<div id="build">v.13 12/20/26 17:47</div>
 <button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
 <button class="pill" id="again">New game</button>
 <button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
@@ -74,6 +77,7 @@ const game = new Component(); game.asp = shape(); game.noHud = true;
 const rv = game.renderVals();
 // Every option: [group, kind, key, name, what it does]. Kinds: i = rule, f = look, r = resists, s = slider (by engine label).
 const OPTS = [
+  ['Game', 's', 'Pace', 'Pace', 'How fast the plant lives. Lower gives you more time to set things up. Ripples stay fast.'],
   ['Game', 's', 'Spread speed', 'Plant speed', 'How fast the plant grows. The main difficulty knob.'],
   ['Game', 's', 'Lose at', 'Lose at', 'You lose when this much of the field is green. You win when none is left.'],
   ['Game', 's', 'Gives up at', 'Gives up at', 'When only this much plant is left, the rest pops on its own. No hunting for scraps.'],
@@ -84,20 +88,25 @@ const OPTS = [
   ['Game', 'i', 'spin', 'Spin', 'Rings turn at different speeds. Rings map only.'],
   ['Moves', 'i', 'move', 'Distinct moves', 'Tap freezes, crossing ripples freeze and wall, pull blasts. Off: the old game, where everything charges and burns.'],
   ['Moves', 'i', 'boom', 'Crossings ignite', 'Crossing ripples freeze plant too, and walls ripen and blow up when you pull. Off: walls just bounce pulls.'],
+  ['Moves', 's', 'Crossing width', 'Crossing width', 'How wide a strip crossing ripples freeze.'],
   ['Moves', 'i', 'ric', 'Lines bounce', 'Priming lines bounce once off walls and the screen edge.'],
+  ['Moves', 'i', 'stage', 'Three stages', 'Every wave, echoes too, travels, leaves primed plant behind, and the next pull blows it up. Pulls leave a thin trail. Off: only taps prime.'],
+  ['Moves', 'i', 'rev', 'Waves revive', 'A wave gets some strength back when it primes something, and again when it sets something off. Echoes too.'],
   ['Moves', 'i', 'gold', 'Gold rush', 'Gold blasts chain much further. Pull too early and it only fizzles.'],
   ['Moves', 'i', 'fuse', 'Long fuse', 'The further a blast burns along frozen plant, the bigger the burst at its end. Bounced lines count double.'],
   ['Moves', 'i', 'grab', 'Catch the surge', 'Freeze a tentacle while it shoots out and the whole arm freezes. Blow it up and the blast runs into the body.'],
+  ['Moves', 'i', 'feed', 'Rushing feeds it', 'Move with none left and it is weak, and the plant grows toward your finger.'],
   ['Moves', 'i', 'slow', 'Slow-mo pull', 'Time slows while you hold a pull.'],
   ['Moves', 's', 'Slow speed', 'Slow-mo speed', 'How fast time runs while you pull. Lower is slower.'],
   ['Moves', 's', 'Freeze lasts', 'Prime lasts', 'How long anything you freeze stays charged, plant and walls alike.'],
   ['Moves', 's', 'Ripen peak', 'Ripen peak', 'How far through the prime it is at its most explosive.'],
-  ['Moves', 's', 'Tap rest', 'Tap rest', 'Rest this long and the next tap is full strength. Keep a steady beat and taps stack.'],
-  ['Moves', 's', 'Stray sparks', 'Stray sparks', 'Sparks a pull throws ahead. They freeze small patches for your next pull.'],
+  ['Moves', 's', 'Tap rest', 'Move rest', 'You hold two moves, taps or pulls. Each takes this long to come back.'],
+  ['Moves', 's', 'Stray sparks', 'Stray sparks', 'Sparks a gold pull throws ahead. They freeze small patches for your next pull.'],
   ['Moves', 's', 'Wall lasts', 'Wall lasts', 'Only with Crossings ignite off: how long a plain wall stands.'],
   ['Moves', 's', 'Conduction', 'Line current', 'How far a tap runs along the lines.'],
   ['Moves', 's', 'Burn size', 'Blast size', 'How far each explosion reaches.'],
   ['Moves', 's', 'Wave speed', 'Wave speed', 'How fast ripples move.'],
+  ['Plant', 's', 'Weight', 'Weight', 'Solid field and plant. Only wounds, shooting tentacles and what you tug are soft. Off: the old watery feel.'],
   ['Plant', 's', 'Mood', 'Mood', 'Sleepy is big and slow. Quick is thin and restless. Shy curls up when hurt, and then lines bounce off it. Starts a new game.'],
   ['Plant', 's', 'Soak', 'Soak', 'How fast ripples fade inside green. Primed plant lets them through.'],
   ['Plant', 's', 'Drift', 'Drift', 'The plant wanders by itself. Blasts shove it, pulls drag it, primed bits pin it.'],
@@ -110,6 +119,8 @@ const OPTS = [
   ['Plant', 'i', 'enc', 'Enclose', 'Seal plant into a small pocket and it dies.'],
   ['Look', 'f', 'charge', 'Freeze colors', 'Frozen plant goes violet, pink, orange, then gold when it is ripe.'],
   ['Look', 'f', 'glow', 'Pull glow', 'Glow under your finger shows how ripe the frozen plant ahead is. Gold: let go.'],
+  ['Look', 'f', 'meet', 'Crossing line', 'While your finger is down, shows where this ripple will cross the last one. Bright parts are on the plant.'],
+  ['Look', 'f', 'pips', 'Move dots', 'Two small dots at the bottom show how many moves you have ready.'],
   ['Look', 'f', 'die', 'Death flash', 'Blue flash when plant dies.'],
   ['Look', 'f', 'zap', 'Streaks', 'Blue-purple bolts through the plant on some kills.'],
   ['Look', 'f', 'rim', 'Plant outline', 'The old neon edge.'],
@@ -121,6 +132,7 @@ const OPTS = [
   ['More', 'i', 'res', 'Resistance', 'Old game only: survivors toughen against the move that hit them.'],
   ['More', 'i', 'col', 'Resist colors', 'Old game only: shows what it resists.'],
   ['More', 'i', 'cp', 'Counter-pulse', 'Old game only: kills send out a ring that drains charge.'],
+  ['More', 'i', 'pick', 'Grab ripples', 'Start a pull on a passing ripple and it folds into your pull.'],
   ['More', 'i', 'spore', 'Spores', 'Big kills scatter seeds that start new plants.'],
   ['More', 'r', 0, 'Resists taps', 'Which moves resistance can learn.'],
   ['More', 'r', 1, 'Resists pulls', 'Which moves resistance can learn.'],
@@ -171,6 +183,7 @@ const hud = () => {
   const end = Math.max(game.done, game.lost), t = game.tStart < 0 ? 0 : (end >= 0 ? end : game.frame) - game.tStart;
   $('name').textContent = game.MAPN[Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings'))] + (game.md && game.md.name ? ' · ' + game.md.name : '') + ' · ' + game.taps + (game.taps === 1 ? ' move' : ' moves');
   $('timer').textContent = clock(t);
+  const left = game.tapsLeft ? game.tapsLeft() : 2; $('pips').style.visibility = game.FX && game.FX.pips && game.INF.move ? '' : 'hidden'; [...$('pips').children].forEach((d, i) => { const x = Math.max(0, Math.min(1, left - i)); d.style.cssText = 'width:8px;height:8px;border-radius:50%;background:#ffd9ec;opacity:' + (x >= 1 ? 0.9 : 0.12 + 0.3 * x) + ';transform:scale(' + (0.5 + 0.5 * x) + ')'; });
   const m = $('msg'), show = end >= 0 && game.frame - end > 80; if (show && m.hidden) m.innerHTML = '<b>' + (game.done >= 0 ? 'Cured' : 'Overgrown') + '</b><br>' + clock(t) + ' · ' + game.taps + ' moves<br><small>Tap to go again</small>'; m.hidden = !show;
 };
 rv.setCanvas($('board')); window.__sync(); hud(); setInterval(hud, 100);
