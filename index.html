@@ -85,6 +85,7 @@ const OPTS = [
   ['Moves', 's', 'Freeze lasts', 'Freeze lasts', 'How long frozen plant stays frozen.'],
   ['Moves', 's', 'Ripen peak', 'Ripen peak', 'How far through the freeze it is at its most explosive.'],
   ['Moves', 's', 'Tap rest', 'Tap rest', 'Rest this long and the next tap is full strength. Keep a steady beat and taps stack.'],
+  ['Moves', 's', 'Stray sparks', 'Stray sparks', 'Sparks a pull throws ahead. They freeze small patches for your next pull.'],
   ['Moves', 's', 'Wall lasts', 'Wall lasts', 'How long a wall stands.'],
   ['Moves', 's', 'Conduction', 'Line current', 'How far a tap runs along the lines.'],
   ['Moves', 's', 'Burn size', 'Blast size', 'How far each explosion reaches.'],
@@ -122,6 +123,8 @@ for (const p of PAGES) { page[p] = el('div', { hidden: true }); page[p].setAttri
 openPage('Game');
 const maps = el('select', { onchange: () => { game.setL[maps.selectedIndex](); } }, ...game.MAPN.map((n) => el('option', { textContent: n }))); maps.setAttribute('aria-label', 'Map'); page.Game.append(maps);
 refresh.push(() => { maps.selectedIndex = Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings')); });
+const greens = el('select', { onchange: () => { game.GREEN = greens.selectedIndex; } }, ...game.GREENS.map((q) => el('option', { textContent: q.name }))); greens.setAttribute('aria-label', 'Plant color'); page.Look.append(greens);
+refresh.push(() => { greens.selectedIndex = game.GREEN; });
 for (const [g, kind, key, name, info] of OPTS) {
   const box = page[g];
   const hint = el('p', { textContent: info, hidden: true }), label = el('button', { className: 'nm', textContent: name, onclick: () => { hint.hidden = !hint.hidden; } });
