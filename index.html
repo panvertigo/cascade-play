@@ -60,7 +60,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="hud" id="name"></div>
 <div class="hud" id="timer">0:00</div>
 <div id="pips" aria-hidden="true" style="position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none"><i></i><i></i></div>
-<div id="build">v.16 12/21/26 11:08</div>
+<div id="build">v.17 12/21/26 11:35</div>
 <button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
 <button class="pill" id="again">New game</button>
 <button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
@@ -100,6 +100,7 @@ const OPTS = [
   ['Moves', 'i', 'cresc', 'Burn heats up', 'A burn running along a line of pink gets hotter and brighter with each hop.'],
   ['Moves', 'i', 'xfire', 'Crossfire', 'Two burns meeting head-on make a big burst.'],
   ['Moves', 'i', 'lend', 'Light the end', 'A pull only sets off the first bit of pink it reaches. The burn does the rest, so hit lines at their end.'],
+  ['Moves', 'i', 'jam', 'Pulls weaken each other', 'A pull fired while another is still flying (about 1.5 s) comes out weaker. While you drag, a grey dashed path and a refilling ring show it.'],
   ['Moves', 'i', 'lvl', 'Levels', 'Each win, the next plant is bigger and faster. A loss steps back a level.'],
   ['Moves', 'i', 'esc', 'Plant speeds up', 'The plant grows faster the longer a round lasts.'],
   ['Moves', 'i', 'bfly', 'Butterflies', 'Five slow butterflies flee the green. Tentacles hunt them, your blasts can hit them. Lose them all and you lose.'],

@@ -81,7 +81,7 @@ class Component extends DCLogic {
     this.LAYOUTS = ['rings', 'sunflower', 'twin', 'petals', 'hex'];
     this.setL = [0, 1, 2, 3, 4].map((i) => () => { this.layout = this.LAYOUTS[i]; this.mapOpen = false; this.demo = null; this.build(); this.newSheet(); this.forceUpdate(); });
     this.OBJS = ['clear', 'hearts', 'windows', 'blight', 'infection']; this.objI = this.objI === undefined ? 4 : this.objI;
-    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1, move: 1, boom: 1, slow: 1, ric: 1, gold: 1, fuse: 1, grab: 1, feed: 1, pick: 0, stage: 1, rev: 1, lim: 0, out: 1, rim: 1, clean: 1, wfiz: 1, gfence: 1, surge: 1, fed: 1, lvl: 1, bfly: 0, bfl: 1, esc: 1, hunt: 1, lure: 1, cresc: 1, arc: 0, xfire: 1, rail: 1, lend: 1 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow', 'move', 'boom', 'slow', 'ric', 'gold', 'fuse', 'grab', 'feed', 'pick', 'stage', 'rev', 'lim', 'out', 'rim', 'clean', 'wfiz', 'gfence', 'surge', 'fed', 'lvl', 'bfly', 'cresc', 'arc', 'xfire', 'rail', 'lend', 'esc']; this.CRESC = 0.5; this.HOLDT = 48; this.LENDN = 3; this.ARCC = 0.014; this.ELECT = 240; this.ARCR = 0.2; this.ARCN = 5; this.ARCP = 0; this.ARCX = 1; this.ARCG = 1; this.ARCS = 1; this.FRAG_MIN = 10; this.CORE_AGE = 900;
+    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1, move: 1, boom: 1, slow: 1, ric: 1, gold: 1, fuse: 1, grab: 1, feed: 1, pick: 0, stage: 1, rev: 1, lim: 0, out: 1, rim: 1, clean: 1, wfiz: 1, gfence: 1, surge: 1, fed: 1, lvl: 1, bfly: 0, bfl: 1, esc: 1, hunt: 1, lure: 1, cresc: 1, arc: 0, xfire: 1, rail: 1, lend: 1, jam: 0 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow', 'move', 'boom', 'slow', 'ric', 'gold', 'fuse', 'grab', 'feed', 'pick', 'stage', 'rev', 'lim', 'out', 'rim', 'clean', 'wfiz', 'gfence', 'surge', 'fed', 'lvl', 'bfly', 'cresc', 'arc', 'xfire', 'rail', 'lend', 'esc', 'jam']; this.CRESC = 0.5; this.HOLDT = 48; this.LENDN = 3; this.ARCC = 0.014; this.ELECT = 240; this.ARCR = 0.2; this.ARCN = 5; this.ARCP = 0; this.ARCX = 1; this.ARCG = 1; this.ARCS = 1; this.FRAG_MIN = 10; this.CORE_AGE = 900;
     this.FX = { burn: 1, light: 0, charge: 1, trail: 1, wave: 0, die: 1, rim: 0, zap: 1, glow: 1, pips: 1, meet: 1, crk: 0 }; this.FXK = ['burn', 'light', 'charge', 'trail', 'wave', 'die', 'rim', 'zap', 'glow', 'pips', 'meet', 'crk'];
     this.setFX = this.FXK.map((key) => () => { this.FX[key] = this.FX[key] ? 0 : 1; if (key === 'trail') { this.aid = Object.assign({}, this.aid, { trail: !!this.FX.trail }); this.trailP = []; } this.forceUpdate(); });
     this.tab = 0; this.setTab = [0, 1, 2].map((i) => () => { this.tab = i; this.slDirty = true; this.forceUpdate(); });
@@ -400,6 +400,7 @@ class Component extends DCLogic {
       shot.pow = Math.max(0.12, x * x); if (this.INF.feed) shot.amp *= 0.15 + 0.85 * shot.pow; if (this.INF.feed && x < 0.8) this.feeds.push({ u: p.ax, v: p.ay, n: Math.round(7 * (this.DENS || 1) * (1 - x)), t: 0 });
     }
     if (shot.hard) this.pullN = (this.pullN || 0) + 1;
+    if (this.INF.jam && shot.hard && this.moveOn()) { const j = this.jamPow(); if (j.n) { shot.pow = Math.min(shot.pow === undefined ? 1 : shot.pow, j.pow); shot.amp *= 0.3 + 0.7 * j.pow; } } // pulls still flying weaken a new one
     this.fire(shot);
     if (shot.dir !== undefined && this.moveOn()) this.throwStrays(shot, pw.pow);
     this.flares.push({ u: p.ax, v: p.ay, t0: this.frame, kind: shot.hard ? 'launch' : 'tap', big: false, pow: shot.pow });
@@ -1244,6 +1245,21 @@ class Component extends DCLogic {
     if (!more && len > 0.06 && this.INF.fuse) this.fuseEnd(k, len);
   }
   // Glow under the finger while pulling: how ripe the frozen plant in the line of fire is. Gold = let go. None = no glow.
+  jamPow() { const f = this.frame, T = this.JAMT || 90, J = this.fronts.filter((q) => q.hard && !q.refl && f - q.t0 < T); let last = -1e9; for (const q of J) last = Math.max(last, q.t0); return { n: J.length, pow: 1 / (1 + J.length), left: J.length ? (T - (f - last)) / T : 0 }; }
+  // Pulls weaken each other: while you drag a pull that would come out weak, the launch point and the whole
+  // path it will fly turn grey and dashed, with a ring that fills back as full power returns.
+  drawJam(g, W, p, pw) {
+    if (!this.INF.jam || pw.len < 0.02 || p.fu === undefined) return; const j = this.jamPow(); if (!j.n) return;
+    const x = p.ax * W, y = p.ay * W, dir = Math.atan2(p.ay - p.py, p.ax - p.px), span = 0.55 - 0.25 * Math.min(1, pw.len / this.MAXPULL), dead = j.pow < 0.5, a = dead ? 0.85 : 0.6, R0 = W * 0.05;
+    g.save(); g.globalCompositeOperation = 'source-over'; g.setLineDash([W * 0.012, W * 0.01]); g.lineWidth = Math.max(1.5, W * 0.004); g.strokeStyle = 'rgba(170,165,180,' + a + ')';
+    g.beginPath(); g.moveTo(x + Math.cos(dir - span) * R0, y + Math.sin(dir - span) * R0); g.lineTo(x + Math.cos(dir - span) * W * 0.32, y + Math.sin(dir - span) * W * 0.32); g.moveTo(x + Math.cos(dir + span) * R0, y + Math.sin(dir + span) * R0); g.lineTo(x + Math.cos(dir + span) * W * 0.32, y + Math.sin(dir + span) * W * 0.32); g.stroke();
+    g.beginPath(); g.arc(x, y, W * 0.32, dir - span, dir + span); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(40,34,48,0.55)'; g.beginPath(); g.arc(x, y, R0, 0, 6.2832); g.fill();
+    g.lineWidth = Math.max(2, W * 0.007); g.strokeStyle = 'rgba(120,115,130,0.6)'; g.beginPath(); g.arc(x, y, R0, 0, 6.2832); g.stroke();
+    g.strokeStyle = 'rgba(235,230,245,0.9)'; g.beginPath(); g.arc(x, y, R0, -1.5708, -1.5708 + 6.2832 * (1 - j.left)); g.stroke();
+    g.fillStyle = 'rgba(235,230,245,0.9)'; g.font = '600 ' + Math.round(W * 0.03) + 'px -apple-system,system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(dead ? 'too soon' : 'weak', x, y);
+    g.restore();
+  }
   drawPullGlow(g, W, p, pw) {
     if (!this.FX.glow || pw.len < 0.02 || p.fu === undefined) return;
     const P = this.P, dir = Math.atan2(p.ay - p.py, p.ax - p.px), span = 0.55 - 0.25 * Math.min(1, pw.len / this.MAXPULL); let sum = 0, c = 0;
@@ -2144,7 +2160,7 @@ class Component extends DCLogic {
     if (this.press) {
       const p = this.press;
       if (p.grab) this.cel(g, p.ax * W, p.ay * W, W * 0.07, '255,140,210', 0.8);
-      if (this.moveOn()) this.drawPullGlow(g, W, p, pw);
+      if (this.moveOn()) { this.drawPullGlow(g, W, p, pw); this.drawJam(g, W, p, pw); }
       else {
       if (pw.len > 0.01) { g.strokeStyle = 'rgba(255,214,170,' + fx2(0.25 + 0.5 * pw.pow) + ')'; g.lineWidth = 0.75 + pw.pow * 1.4; g.beginPath(); g.moveTo(p.ax * W, p.ay * W); g.lineTo(p.px * W, p.py * W); g.stroke(); }
       const rad = (0.02 + 0.03 * pw.A) * W;
