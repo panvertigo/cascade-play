@@ -60,7 +60,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="hud" id="name"></div>
 <div class="hud" id="timer">0:00</div>
 <div id="pips" aria-hidden="true" style="position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none"><i></i><i></i></div>
-<div id="build">v.15 12/21/26 04:56</div>
+<div id="build">v.16 12/21/26 11:08</div>
 <button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
 <button class="pill" id="again">New game</button>
 <button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
@@ -95,6 +95,15 @@ const OPTS = [
   ['Moves', 'i', 'wfiz', 'Unripe walls go out', 'Set off a pink wall before it ripens and it just goes out, no blast.'],
   ['Moves', 'i', 'gfence', 'Gold fence', 'Walls only count for boxing the plant in once they ripen.'],
   ['Moves', 'i', 'surge', 'Gold surge', 'A gold blast runs on into the plant it touches, a few steps deep.'],
+  ['Moves', 'i', 'rail', 'Rails carry blasts', 'With Charge first: a blast reaching a charged rail runs along it like a fuse.'],
+  ['Moves', 'i', 'fed', 'Fed surge', 'A gold blast only runs deep into the plant if a burning line of pink fed it.'],
+  ['Moves', 'i', 'cresc', 'Burn heats up', 'A burn running along a line of pink gets hotter and brighter with each hop.'],
+  ['Moves', 'i', 'xfire', 'Crossfire', 'Two burns meeting head-on make a big burst.'],
+  ['Moves', 'i', 'lend', 'Light the end', 'A pull only sets off the first bit of pink it reaches. The burn does the rest, so hit lines at their end.'],
+  ['Moves', 'i', 'lvl', 'Levels', 'Each win, the next plant is bigger and faster. A loss steps back a level.'],
+  ['Moves', 'i', 'esc', 'Plant speeds up', 'The plant grows faster the longer a round lasts.'],
+  ['Moves', 'i', 'bfly', 'Butterflies', 'Five slow butterflies flee the green. Tentacles hunt them, your blasts can hit them. Lose them all and you lose.'],
+  ['Moves', 'i', 'arc', 'Charge first', 'Quick tap charges the rails (blue sparks, 4 s). Hold 0.8 s for a ring: it primes only where it crosses a charged rail. Charged plant can\'t grow.'],
   ['Moves', 'i', 'out', 'Prime outside', 'Crossings prime only empty dots, never the plant. A blast primes the plant it touches, ready for your next pull. Off: crossings prime the plant too.'],
   ['Moves', 'i', 'stage', 'Three stages', 'Every wave, echoes too, travels, leaves primed plant behind, and the next pull blows it up. Pulls leave a thin trail. Off: only taps prime.'],
   ['Moves', 'i', 'rev', 'Waves revive', 'A wave gets some strength back when it primes something, and again when it sets something off. Echoes too.'],
@@ -127,6 +136,7 @@ const OPTS = [
   ['Look', 'f', 'charge', 'Freeze colors', 'Frozen plant goes violet, pink, orange, then gold when it is ripe.'],
   ['Look', 'f', 'glow', 'Pull glow', 'Glow under your finger shows how ripe the frozen plant ahead is. Gold: let go.'],
   ['Look', 'f', 'meet', 'Crossing line', 'While your finger is down, shows where this ripple will cross the last one. Bright parts are on the plant.'],
+  ['Look', 'f', 'crk', 'Blast cracks', 'Dark cracks flash out from big blasts.'],
   ['Look', 'f', 'pips', 'Move dots', 'Two small dots at the bottom show how many moves you have ready.'],
   ['Look', 'f', 'die', 'Death flash', 'Blue flash when plant dies.'],
   ['Look', 'f', 'zap', 'Streaks', 'Blue-purple bolts through the plant on some kills.'],
@@ -188,7 +198,7 @@ addEventListener('resize', () => { const a = shape(); if (Math.abs(Math.log(a / 
 const clock = (f) => { const s = Math.floor(f / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const hud = () => {
   const end = Math.max(game.done, game.lost), t = game.tStart < 0 ? 0 : (end >= 0 ? end : game.frame) - game.tStart;
-  $('name').textContent = game.MAPN[Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings'))] + (game.md && game.md.name ? ' · ' + game.md.name : '') + ' · ' + game.taps + (game.taps === 1 ? ' move' : ' moves');
+  $('name').textContent = game.MAPN[Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings'))] + (game.md && game.md.name ? ' · ' + game.md.name : '') + (game.INF && game.INF.lvl ? ' · Level ' + (game.lvl || 1) : '') + ' · ' + game.taps + (game.taps === 1 ? ' move' : ' moves');
   $('timer').textContent = clock(t);
   const left = game.tapsLeft ? game.tapsLeft() : 2; $('pips').style.visibility = game.FX && game.FX.pips && game.INF.move && game.INF.lim ? '' : 'hidden'; [...$('pips').children].forEach((d, i) => { const x = Math.max(0, Math.min(1, left - i)); d.style.cssText = 'width:8px;height:8px;border-radius:50%;background:#ffd9ec;opacity:' + (x >= 1 ? 0.9 : 0.12 + 0.3 * x) + ';transform:scale(' + (0.5 + 0.5 * x) + ')'; });
   const m = $('msg'), show = end >= 0 && game.frame - end > 80; if (show && m.hidden) m.innerHTML = '<b>' + (game.done >= 0 ? 'Cured' : 'Overgrown') + '</b><br>' + clock(t) + ' · ' + game.taps + ' moves<br><small>Tap to go again</small>'; m.hidden = !show;
