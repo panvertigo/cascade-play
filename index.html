@@ -60,7 +60,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="hud" id="name"></div>
 <div class="hud" id="timer">0:00</div>
 <div id="pips" aria-hidden="true" style="position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none"><i></i><i></i></div>
-<div id="build">v.17 12/21/26 11:35</div>
+<div id="build">v.18 12/21/26 17:02</div>
 <button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
 <button class="pill" id="again">New game</button>
 <button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
@@ -100,11 +100,21 @@ const OPTS = [
   ['Moves', 'i', 'cresc', 'Burn heats up', 'A burn running along a line of pink gets hotter and brighter with each hop.'],
   ['Moves', 'i', 'xfire', 'Crossfire', 'Two burns meeting head-on make a big burst.'],
   ['Moves', 'i', 'lend', 'Light the end', 'A pull only sets off the first bit of pink it reaches. The burn does the rest, so hit lines at their end.'],
-  ['Moves', 'i', 'jam', 'Pulls weaken each other', 'A pull fired while another is still flying (about 1.5 s) comes out weaker. While you drag, a grey dashed path and a refilling ring show it.'],
+  ['Moves', 'i', 'jam', 'Pulls weaken each other', 'A pull fired while another is still flying (about 1.5 s) comes out weaker. While you drag, the path it will fly turns grey and short, and the wave itself looks fainter.'],
+  ['Moves', 's', 'Chain power', 'Chain power', 'How much heat a blast passes to the next one. Lower and chains die out sooner unless they reach ripe gold.'],
+  ['Moves', 'i', 'brch', 'Lightning branches', 'A blast only sets off the few next dots that keep going its way, so chains fork like lightning instead of flooding.'],
+  ['Moves', 's', 'Branches', 'Branches', 'With Lightning branches: how many forks each blast can make.'],
+  ['Moves', 'i', 'spir', 'Golden spiral', 'Each hop must turn off straight-out from where the chain began, so burns curl into spiral arms like a sunflower.'],
+  ['Moves', 's', 'Spiral twist', 'Spiral twist', 'With Golden spiral: how hard the arms curl. 0 is straight out, 90 goes round in circles.'],
+  ['Moves', 'i', 'perc', 'Percolation', 'Each hop only passes by chance, so some chains fizzle and some burst into big lacy clusters.'],
+  ['Moves', 's', 'Spread chance', 'Spread chance', 'With Percolation: the chance each hop passes. Around 60% is the knife edge.'],
+  ['Moves', 'i', 'isq', 'Inverse square', 'Heat fades with the square of the distance from where the chain began, so each chain has a natural size.'],
+  ['Moves', 's', 'Fade distance', 'Fade distance', 'With Inverse square: how far a chain gets before it is at half heat.'],
+  ['Moves', 'i', 'shape', 'Pull shape', 'A short pull throws a wide, slow wave that dies close. A long pull throws a narrow, fast wave that reaches far.'],
   ['Moves', 'i', 'lvl', 'Levels', 'Each win, the next plant is bigger and faster. A loss steps back a level.'],
   ['Moves', 'i', 'esc', 'Plant speeds up', 'The plant grows faster the longer a round lasts.'],
   ['Moves', 'i', 'bfly', 'Butterflies', 'Five slow butterflies flee the green. Tentacles hunt them, your blasts can hit them. Lose them all and you lose.'],
-  ['Moves', 'i', 'arc', 'Charge first', 'Quick tap charges the rails (blue sparks, 4 s). Hold 0.8 s for a ring: it primes only where it crosses a charged rail. Charged plant can\'t grow.'],
+  ['Moves', 'i', 'arc', 'Charge first', 'Quick tap charges the rails (blue sparks, 4 s). Hold 0.4 s for a ring (no current): it primes only where it crosses a charged rail. Charged plant can\'t grow.'],
   ['Moves', 'i', 'out', 'Prime outside', 'Crossings prime only empty dots, never the plant. A blast primes the plant it touches, ready for your next pull. Off: crossings prime the plant too.'],
   ['Moves', 'i', 'stage', 'Three stages', 'Every wave, echoes too, travels, leaves primed plant behind, and the next pull blows it up. Pulls leave a thin trail. Off: only taps prime.'],
   ['Moves', 'i', 'rev', 'Waves revive', 'A wave gets some strength back when it primes something, and again when it sets something off. Echoes too.'],
@@ -185,7 +195,7 @@ for (const [g, kind, key, name, info] of OPTS) {
   }
 }
 window.__sync = () => refresh.forEach((f) => f());
-const openMenu = (o) => { menu.hidden = !o; $('gear').setAttribute('aria-expanded', o); };
+const openMenu = (o) => { menu.hidden = !o; game.paused = !!o; if (!o) game.lastT = 0; $('gear').setAttribute('aria-expanded', o); };
 $('gear').onclick = () => openMenu(menu.hidden);
 $('again').onclick = () => { openMenu(false); rv.reset(); };
 $('uibtn').onclick = () => { openMenu(false); document.body.classList.toggle('bare'); };
