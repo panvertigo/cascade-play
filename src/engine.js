@@ -55,6 +55,8 @@ class Component extends DCLogic {
       { label: 'Jelly', min: 0, max: 2, step: 0.1, get: () => this.JEL, set: (v) => { this.JEL = v; }, fmt: (v) => (v ? v.toFixed(1) + '×' : 'Off') },
       { label: 'Toughness', min: 0, max: 2, step: 0.25, get: () => this.TOUGH, set: (v) => { this.TOUGH = v; }, fmt: (v) => v.toFixed(2) + '×' },
       { label: 'Prime lasts', min: 0.25, max: 6, step: 0.25, get: () => this.PRIME_S, set: (v) => { this.PRIME_S = v; }, fmt: (v) => v + ' s' },
+      { label: 'Ring repeat', min: 0.2, max: 2, step: 0.1, get: () => this.HOLDI / 60, set: (v) => { this.HOLDI = Math.round(v * 60); }, fmt: (v) => v.toFixed(1) + ' s' },
+      { label: 'Charge lasts', min: 0.3, max: 4, step: 0.1, get: () => this.ELECT / 60, set: (v) => { this.ELECT = Math.round(v * 60); }, fmt: (v) => v.toFixed(1) + ' s' },
       { label: 'Chain power', min: 0.6, max: 1, step: 0.02, get: () => this.CHK, set: (v) => { this.CHK = v; }, fmt: (v) => Math.round(v * 100) + '%' },
       { label: 'Branches', min: 1, max: 6, step: 1, get: () => this.BRN, set: (v) => { this.BRN = v; }, fmt: (v) => String(v) },
       { label: 'Spiral twist', min: 0, max: 90, step: 5, get: () => this.TWIST, set: (v) => { this.TWIST = v; }, fmt: (v) => v + '�' },
@@ -86,7 +88,7 @@ class Component extends DCLogic {
     this.LAYOUTS = ['rings', 'sunflower', 'twin', 'petals', 'hex'];
     this.setL = [0, 1, 2, 3, 4].map((i) => () => { this.layout = this.LAYOUTS[i]; this.mapOpen = false; this.demo = null; this.build(); this.newSheet(); this.forceUpdate(); });
     this.OBJS = ['clear', 'hearts', 'windows', 'blight', 'infection']; this.objI = this.objI === undefined ? 4 : this.objI;
-    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1, move: 1, boom: 1, slow: 1, ric: 1, gold: 1, fuse: 1, grab: 1, feed: 1, pick: 0, stage: 1, rev: 1, lim: 0, out: 1, rim: 1, clean: 1, wfiz: 1, gfence: 1, surge: 1, fed: 1, lvl: 1, bfly: 0, bfl: 1, esc: 1, hunt: 1, lure: 1, cresc: 1, arc: 1, xfire: 1, rail: 1, lend: 1, jam: 1, shape: 1, brch: 1, spir: 0, perc: 0, isq: 0 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow', 'move', 'boom', 'slow', 'ric', 'gold', 'fuse', 'grab', 'feed', 'pick', 'stage', 'rev', 'lim', 'out', 'rim', 'clean', 'wfiz', 'gfence', 'surge', 'fed', 'lvl', 'bfly', 'cresc', 'arc', 'xfire', 'rail', 'lend', 'esc', 'jam', 'shape', 'brch', 'spir', 'perc', 'isq']; this.CHK = 0.9; this.BRN = 2; this.TWIST = 70; this.PERC = 0.6; this.ISQR = 0.15; this.CRESC = 0.5; this.HOLDT = 24; this.LENDN = 3; this.ARCC = 0.014; this.ELECT = 240; this.ARCR = 0.2; this.ARCN = 5; this.ARCP = 0; this.ARCX = 1; this.ARCG = 1; this.ARCS = 1; this.FRAG_MIN = 10; this.CORE_AGE = 900;
+    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1, move: 1, boom: 1, slow: 1, ric: 1, gold: 1, fuse: 1, grab: 1, feed: 1, pick: 0, stage: 1, rev: 1, lim: 0, out: 1, rim: 1, clean: 1, wfiz: 1, gfence: 1, surge: 1, fed: 1, lvl: 1, bfly: 0, bfl: 1, esc: 1, hunt: 1, lure: 1, cresc: 1, arc: 1, xfire: 1, rail: 1, lend: 1, jam: 1, shape: 1, brch: 1, spir: 0, perc: 0, isq: 0 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow', 'move', 'boom', 'slow', 'ric', 'gold', 'fuse', 'grab', 'feed', 'pick', 'stage', 'rev', 'lim', 'out', 'rim', 'clean', 'wfiz', 'gfence', 'surge', 'fed', 'lvl', 'bfly', 'cresc', 'arc', 'xfire', 'rail', 'lend', 'esc', 'jam', 'shape', 'brch', 'spir', 'perc', 'isq']; this.CHK = 0.9; this.BRN = 2; this.TWIST = 70; this.PERC = 0.6; this.ISQR = 0.15; this.CRESC = 0.5; this.HOLDT = 24; this.LENDN = 3; this.ARCC = 0.014; this.ELECT = 60; this.HOLDI = 24; this.ARCR = 0.2; this.ARCN = 5; this.ARCP = 0; this.ARCX = 1; this.ARCG = 1; this.ARCS = 1; this.FRAG_MIN = 10; this.CORE_AGE = 900;
     this.FX = { burn: 1, light: 0, charge: 1, trail: 1, wave: 0, die: 1, rim: 0, zap: 1, glow: 1, pips: 1, meet: 1, crk: 0 }; this.FXK = ['burn', 'light', 'charge', 'trail', 'wave', 'die', 'rim', 'zap', 'glow', 'pips', 'meet', 'crk'];
     this.setFX = this.FXK.map((key) => () => { this.FX[key] = this.FX[key] ? 0 : 1; if (key === 'trail') { this.aid = Object.assign({}, this.aid, { trail: !!this.FX.trail }); this.trailP = []; } this.forceUpdate(); });
     this.tab = 0; this.setTab = [0, 1, 2].map((i) => () => { this.tab = i; this.slDirty = true; this.forceUpdate(); });
@@ -393,6 +395,7 @@ class Component extends DCLogic {
     if (!p || this.done >= 0 || this.lost >= 0) return;
     this.taps++; if (this.tStart < 0) this.tStart = this.frame; (this.acts = this.acts || []).push(this.frame);
     const pw = this.power(p), dx = p.px - p.ax, dy = p.py - p.ay;
+    if (p.rings && pw.len <= 0.02 && !(pw.carry > 0)) { this.taps--; return; } // rings already went off while holding
     const shot = { u: p.ax, v: p.ay, amp: Math.min(2.6, pw.A), hard: pw.len > 0.02 || pw.carry > 0, hot: pw.carry > 0, span: this.pshape(pw.len).span };
     if (shot.hard && pw.len > 0.02) { const sh = this.pshape(pw.len); shot.tm = sh.tm; shot.sm = sh.sm; }
     this.noise = Math.min(2, (this.noise || 0) + (shot.hard ? 0.3 : 0.2));
@@ -1109,6 +1112,16 @@ class Component extends DCLogic {
   lit(k) { return this.frozen(k) && this.trl[k] <= this.frame; } // a fresh pull trail can't be set off by the blast that laid it
   live(k) { return !!this.INF.boom && this.wallT[k] > this.frame && !this.inf[k] && this.st[k] === 0; } // a wall dot that a pull can set off
   ripe(k) { const x = Math.min(1, (this.frame - (this.live(k) ? this.wallB[k] : this.fz[k])) / this.rpT()); return this.fuse(k, true) ? Math.min(0.45, x * x) : x * x; } // whatever a pull primes stays a fuse: only a gold blast reaching it sets it off
+  // Charge first: a still finger fires a ring once it has held HOLDT, then another every HOLDI while it stays down. Drag and it is a pull instead.
+  holdRings() {
+    const p = this.press; if (!p || !this.INF.arc || !this.moveOn() || this.done >= 0 || this.lost >= 0) return;
+    if (Math.hypot(p.px - p.ax, p.py - p.ay) > 0.02) p.dragged = 1; if (p.dragged || (p.grab && p.grab.carry > 0)) return;
+    const f = this.frame, due = this.HOLDT + (p.rings || 0) * (this.HOLDI || this.HOLDT); if (f - p.start < due) return;
+    p.rings = (p.rings || 0) + 1; this.taps++; if (this.tStart < 0) this.tStart = f; (this.acts = this.acts || []).push(f);
+    const pw = this.power(p), shot = { u: p.ax, v: p.ay, amp: Math.min(2.6, pw.A), hard: false, span: 0.55 };
+    this.noise = Math.min(2, (this.noise || 0) + 0.2); this.fire(shot); this.flares.push({ u: p.ax, v: p.ay, t0: f, kind: 'tap', big: false });
+    this.energy = Math.min(1, this.energy + 0.3 * pw.pow);
+  }
   railTap(u, v, pw) {
     const P = this.P, fr = { strand: [], pow: pw, t0: this.frame, rail: 1 }, C = fr.strand, L = [];
     this.forDotsNear(u, v, 0.06, (k, d) => { if (this.st[k] === 0 && !P.stone[k]) L.push([d, k]); }); L.sort((a, b) => a[0] - b[0]);
@@ -1347,7 +1360,7 @@ class Component extends DCLogic {
   drawArc(g, W) {
     if (!this.INF.arc || !this.moveOn()) return; const P = this.P, f = this.frame; g.save(); g.globalCompositeOperation = 'lighter';
     if (f - (this.elecLast || -1e9) < this.ELECT) for (let k = 0; k < P.n; k++) { if (!this.elecd(k)) continue; const t = (f - this.elec[k]) / this.ELECT, a = (1 - t) * (0.55 + 0.25 * Math.sin(f * 0.3 + k)); this.dot(g, P.u[k] * W, P.v[k] * W, W * 0.0026, 'rgba(150,200,255,' + a.toFixed(2) + ')'); }
-    const p = this.press; if (p && this.done < 0 && this.lost < 0) { const pw = this.power(p); if (pw.len < 0.02) { const h = Math.min(1, (f - p.start) / this.HOLDT), full = h >= 1, x = p.ax * W, y = p.ay * W, r = W * (full ? 0.05 : 0.035);
+    const p = this.press; if (p && this.done < 0 && this.lost < 0) { const pw = this.power(p); if (pw.len < 0.02) { const I = this.HOLDI || this.HOLDT, h = p.rings ? Math.min(1, (f - p.start - this.HOLDT - (p.rings - 1) * I) / I) : Math.min(1, (f - p.start) / this.HOLDT), full = h >= 1, x = p.ax * W, y = p.ay * W, r = W * (full ? 0.05 : 0.035);
       if (f - p.start > 8) { g.lineCap = 'round'; g.lineWidth = W * (full ? 0.004 : 0.0028); g.strokeStyle = full ? 'rgba(255,220,250,0.85)' : 'rgba(200,190,255,0.55)'; g.beginPath(); g.arc(x, y, r, -1.5708, -1.5708 + 6.2832 * h); g.stroke(); if (full) this.halo(g, x, y, r * 1.3, 300, 0.35); } } }
     g.restore();
   }
@@ -1885,7 +1898,7 @@ class Component extends DCLogic {
   update() {
     const f = this.frame;
     if (this.demo) this.demoStep();
-    this.tryGrab();
+    this.tryGrab(); this.holdRings();
     this.computeSparks(); this.stepDots();
     if (this.mods && this.mods.rotate && !this.reduced && (this.objI !== 4 || this.INF.spin)) {
       const P = this.P; this.rotT++;
