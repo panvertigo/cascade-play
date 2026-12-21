@@ -60,7 +60,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="hud" id="name"></div>
 <div class="hud" id="timer">0:00</div>
 <div id="pips" aria-hidden="true" style="position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none"><i></i><i></i></div>
-<div id="build">v.13 12/20/26 17:47</div>
+<div id="build">v.14 12/20/26 22:48</div>
 <button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
 <button class="pill" id="again">New game</button>
 <button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
@@ -95,6 +95,7 @@ const OPTS = [
   ['Moves', 'i', 'gold', 'Gold rush', 'Gold blasts chain much further. Pull too early and it only fizzles.'],
   ['Moves', 'i', 'fuse', 'Long fuse', 'The further a blast burns along frozen plant, the bigger the burst at its end. Bounced lines count double.'],
   ['Moves', 'i', 'grab', 'Catch the surge', 'Freeze a tentacle while it shoots out and the whole arm freezes. Blow it up and the blast runs into the body.'],
+  ['Moves', 'i', 'lim', 'Limited moves', 'You hold two moves that come back over time. Off: tap and pull as much as you like.'],
   ['Moves', 'i', 'feed', 'Rushing feeds it', 'Move with none left and it is weak, and the plant grows toward your finger.'],
   ['Moves', 'i', 'slow', 'Slow-mo pull', 'Time slows while you hold a pull.'],
   ['Moves', 's', 'Slow speed', 'Slow-mo speed', 'How fast time runs while you pull. Lower is slower.'],
@@ -183,7 +184,7 @@ const hud = () => {
   const end = Math.max(game.done, game.lost), t = game.tStart < 0 ? 0 : (end >= 0 ? end : game.frame) - game.tStart;
   $('name').textContent = game.MAPN[Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings'))] + (game.md && game.md.name ? ' · ' + game.md.name : '') + ' · ' + game.taps + (game.taps === 1 ? ' move' : ' moves');
   $('timer').textContent = clock(t);
-  const left = game.tapsLeft ? game.tapsLeft() : 2; $('pips').style.visibility = game.FX && game.FX.pips && game.INF.move ? '' : 'hidden'; [...$('pips').children].forEach((d, i) => { const x = Math.max(0, Math.min(1, left - i)); d.style.cssText = 'width:8px;height:8px;border-radius:50%;background:#ffd9ec;opacity:' + (x >= 1 ? 0.9 : 0.12 + 0.3 * x) + ';transform:scale(' + (0.5 + 0.5 * x) + ')'; });
+  const left = game.tapsLeft ? game.tapsLeft() : 2; $('pips').style.visibility = game.FX && game.FX.pips && game.INF.move && game.INF.lim ? '' : 'hidden'; [...$('pips').children].forEach((d, i) => { const x = Math.max(0, Math.min(1, left - i)); d.style.cssText = 'width:8px;height:8px;border-radius:50%;background:#ffd9ec;opacity:' + (x >= 1 ? 0.9 : 0.12 + 0.3 * x) + ';transform:scale(' + (0.5 + 0.5 * x) + ')'; });
   const m = $('msg'), show = end >= 0 && game.frame - end > 80; if (show && m.hidden) m.innerHTML = '<b>' + (game.done >= 0 ? 'Cured' : 'Overgrown') + '</b><br>' + clock(t) + ' · ' + game.taps + ' moves<br><small>Tap to go again</small>'; m.hidden = !show;
 };
 rv.setCanvas($('board')); window.__sync(); hud(); setInterval(hud, 100);
