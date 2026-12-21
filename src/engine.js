@@ -4,7 +4,7 @@ class Component extends DCLogic {
     this._ok = true;
     this.frame = 0; this.reduced = false; this.G = 40;
     this.CUV = 0.0058; this.W_CREST = 0.02;
-    this.PRIME_S = 1.5; this.PEAK = 0.7; this.WS = 0.7; this.PACE = 0.33; this.WEIGHT = 1; this.XW = 2; if (this.COND === undefined) this.COND = 0.3; if (this.BRM === undefined) this.BRM = 0.5; this.SCAR = 1800; this.FRZ = 720; this.SLOWT = 0.8; this.SOAK = 1; this.JEL = 1; this.DRIFT = 1; this.MOOD = 1; this.WALL = 360; this.CHIP = 0.24; this.REACH = 0.5; this.BITE = 1.8; this.TOUGH = 1; this.START = 1; this.STRAY = 5; this.CLEAN = 0.03; this.PULLV = 2.5; this.WCAP = 85; if (this.noDebris === undefined) this.noDebris = true; if (this.noSparkGlow === undefined) this.noSparkGlow = true; this.DENS = this.DENS || 4; this.REST = 120; this.aid = this.aid || { trail: true }; this.obsOn = this.obsOn || { mirror: true, beacon: true, pool: true }; this.GOAL = 0.45; this.RESPAWN = 120; this.HEAL = 0.0009; this.MAXPULL = 0.55; this.CH_DECAY = 0.0025; this.CH_GAIN = 0.3; this.WGAIN = 0.04; this.HDMG = 0.35; this.HEATB = 0.5; this.FUELDECAY = 0.65; this.SKB = 0.5; this.CMB = 0.25; this.SKF = 0.05; this.FEED = 0.15; this.PAUSE = 10; this.PRIME_MIN = 0.28; this.SINGE = 0.1; this.SPARKD = 0.4;
+    this.PRIME_S = 1.5; this.PEAK = 0.7; this.WS = 0.7; this.PACE = 0.33; this.WEIGHT = 1; this.XW = 2; if (this.COND === undefined) this.COND = 0.3; if (this.BRM === undefined) this.BRM = 0.5; this.SCAR = 1800; this.FRZ = 360; this.SLOWT = 0.8; this.SOAK = 1; this.JEL = 1; this.DRIFT = 1; this.MOOD = 1; this.WALL = 360; this.CHIP = 0.24; this.REACH = 0.5; this.BITE = 1.8; this.TOUGH = 1; this.START = 1; this.STRAY = 5; this.CLEAN = 0.03; this.PULLV = 2.5; this.WCAP = 85; if (this.noDebris === undefined) this.noDebris = true; if (this.noSparkGlow === undefined) this.noSparkGlow = true; this.DENS = this.DENS || 4; this.REST = 120; this.aid = this.aid || { trail: true }; this.obsOn = this.obsOn || { mirror: true, beacon: true, pool: true }; this.GOAL = 0.45; this.RESPAWN = 120; this.HEAL = 0.0009; this.MAXPULL = 0.55; this.CH_DECAY = 0.0025; this.CH_GAIN = 0.3; this.WGAIN = 0.04; this.HDMG = 0.35; this.HEATB = 0.5; this.FUELDECAY = 0.65; this.SKB = 0.5; this.CMB = 0.25; this.SKF = 0.05; this.FEED = 0.15; this.PAUSE = 10; this.PRIME_MIN = 0.28; this.SINGE = 0.1; this.SPARKD = 0.4;
     this.variant = 9; const BASE = { rotate: 1, regrow: 1, stones: 1 }, A = (o) => Object.assign({}, BASE, o);
     this.VARS = [BASE, {}, {}, {}, A({ turing: 1 }), A({ ratio: 1 }), A({ pulse: 1 }), A({ sunflower: 1 }), A({ tendrils: 1 }), A({ turing: 1, sunflower: 1, tendrils: 1 })];
     this.VNOTE = ['Rings turn at their own speeds, three walls block fire except at their gaps, and empty patches go green and grow back.', 'The inner rings turn at different speeds, a few very fast. Webs shear apart, so a primed line only lines up for a moment.', 'Empty regions slowly glow green, then grow back on their own. Big clears have to be finished fast.', 'Turning rings and regrowth, plus three blank walls, each 70% of a ring. Fire only gets through the gaps, so wait for them to line up.', 'Holes heal as creeping spots and stripes, grown by reaction-diffusion from the living edges.', 'Rings spin at 1, 2, 3 and 5 times a base speed. The wall gaps line up on a beat (first at 6 seconds, then every 16). They glow gold when aligned.', 'Dots pulse like a heartbeat and slowly fall into step. Pulsing regions resist fire. Any wave scrambles the rhythm, so break it, then burn.', 'Big holes sprout a seed that regrows the dots in a sunflower spiral, one at a golden angle (137.5°) after another.', 'Green tendrils creep from the living edge into holes, regrowing dots as they go. Burn the dot a tendril grows from, or cross it with a pulled wave, to kill the whole branch.', 'Turing edges, sunflower seeds and tendrils all heal at once. Where they overlap, healing stacks and those patches glow brighter and close fast.'];
@@ -81,7 +81,7 @@ class Component extends DCLogic {
     this.LAYOUTS = ['rings', 'sunflower', 'twin', 'petals', 'hex'];
     this.setL = [0, 1, 2, 3, 4].map((i) => () => { this.layout = this.LAYOUTS[i]; this.mapOpen = false; this.demo = null; this.build(); this.newSheet(); this.forceUpdate(); });
     this.OBJS = ['clear', 'hearts', 'windows', 'blight', 'infection']; this.objI = this.objI === undefined ? 4 : this.objI;
-    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1, move: 1, boom: 1, slow: 1, ric: 1, gold: 1, fuse: 1, grab: 1, feed: 1, pick: 0, stage: 1, rev: 1, lim: 0 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow', 'move', 'boom', 'slow', 'ric', 'gold', 'fuse', 'grab', 'feed', 'pick', 'stage', 'rev', 'lim']; this.FRAG_MIN = 10; this.CORE_AGE = 900;
+    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1, move: 1, boom: 1, slow: 1, ric: 1, gold: 1, fuse: 1, grab: 1, feed: 1, pick: 0, stage: 1, rev: 1, lim: 0, out: 1, rim: 1, clean: 1, wfiz: 1, gfence: 1, surge: 1 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow', 'move', 'boom', 'slow', 'ric', 'gold', 'fuse', 'grab', 'feed', 'pick', 'stage', 'rev', 'lim', 'out', 'rim', 'clean', 'wfiz', 'gfence', 'surge']; this.FRAG_MIN = 10; this.CORE_AGE = 900;
     this.FX = { burn: 1, light: 0, charge: 1, trail: 1, wave: 0, die: 1, rim: 0, zap: 1, glow: 1, pips: 1, meet: 1 }; this.FXK = ['burn', 'light', 'charge', 'trail', 'wave', 'die', 'rim', 'zap', 'glow', 'pips', 'meet'];
     this.setFX = this.FXK.map((key) => () => { this.FX[key] = this.FX[key] ? 0 : 1; if (key === 'trail') { this.aid = Object.assign({}, this.aid, { trail: !!this.FX.trail }); this.trailP = []; } this.forceUpdate(); });
     this.tab = 0; this.setTab = [0, 1, 2].map((i) => () => { this.tab = i; this.slDirty = true; this.forceUpdate(); });
@@ -770,7 +770,7 @@ class Component extends DCLogic {
     this.inf = new Uint8Array(n); this.ires = new Float32Array(n * 4); this.infT = new Int32Array(n); this.weak = new Uint8Array(n); this.comp = new Int32Array(n); this.capt = new Uint8Array(n); this.capQ = []; this.mop = 0; this.imm = new Int32Array(n); this.lib = new Int32Array(n); this.libS = 0; this.captures = 0; this.spores = []; this.cps = []; this.infN = 0; this.ikR = 0; this.hubT = -99; this.lastCP = -99; this.infPeak = 0; this.infStarted = false;
     this.gw = new Float32Array(n); this.dvu = 0; this.dvv = 0; this.head = null; this.hits = []; this.arm = new Int32Array(n); this.bank = new Uint8Array(n); this.trl = new Int32Array(n); this.trlBy = new Int32Array(n); this.hitR = new Int32Array(n); this.ends = []; this.md = null;
     this.hx = new Float32Array(n); this.hy = new Float32Array(n); this.hvx = new Float32Array(n); this.hvy = new Float32Array(n); this.dieT = new Int32Array(n).fill(-999);
-    this.fz = new Int32Array(n); this.chill = new Float32Array(n); this.wallT = new Int32Array(n); this.wallB = new Int32Array(n); this.wnx = new Float32Array(n); this.wny = new Float32Array(n); this.wallQ = []; this.shat = []; this.hitBy = new Int32Array(n); this.chipT = new Int32Array(n).fill(-99);
+    this.fz = new Int32Array(n); this.cool = new Int32Array(n); this.chill = new Float32Array(n); this.wallT = new Int32Array(n); this.wallB = new Int32Array(n); this.wnx = new Float32Array(n); this.wny = new Float32Array(n); this.wallQ = []; this.shat = []; this.hitBy = new Int32Array(n); this.chipT = new Int32Array(n).fill(-99);
     this.lastTap = this.frame; this.tapN = 2; this.feeds = []; this.strays = []; this.debt = 0; this.hitD = 0; this.hitK = -1; this.zapK = -1; this.shoots = []; this.lastShoot = -99; this.zaps = []; this.lastZap = -99;
     this.sore = new Float32Array(576); this.wS = new Float32Array(576); this.wList = []; this.soreMax = 0; this.rBank = 0; this.wcu = 0.5; this.wcv = 0.5;
     this.onS = new Uint8Array(n); this.onN = 0;
@@ -871,7 +871,7 @@ class Component extends DCLogic {
       this.forDotsNear(c.u, c.v, r, (k, d) => { if (d > r - 0.026 && this.st[k] === 0) { this.pq[k] *= 0.1; this.pr[k] *= 0.1; } });
       return true;
     });
-    const cov = this.infN / Math.max(1, this.onN); this.infPeak = Math.max(this.infPeak, cov);
+    const cov = (this.infN + this.rBank) / Math.max(1, this.onN); this.infPeak = Math.max(this.infPeak, cov);
     if (!this.demo && this.lost < 0 && this.LOSE < 1 && cov >= this.LOSE) { this.lost = f; this.press = null; }
     if (!this.mop && !this.demo && this.moveOn() && this.lost < 0 && this.done < 0 && this.infN > 0 && cov < this.CLEAN && cov < 0.3 * this.infPeak) { this.mop = f; this.mopK = this.hitK >= 0 ? this.hitK : 0; this.spores = []; }
     if (this.mop && this.done < 0) this.giveUp();
@@ -1028,22 +1028,22 @@ class Component extends DCLogic {
     }
     if (this.soreMax > 0.02) { let mx = 0; for (let c = 0; c < 576; c++) { this.sore[c] *= 0.98; if (this.sore[c] > mx) mx = this.sore[c]; } this.soreMax = mx; }
     if (f % 4 || this.done >= 0 || this.lost >= 0) return;
-    if (this.soreMax > 0.15) for (let k = 0; k < n && this.infN > 30 * D; k++) {
+    if (this.soreMax > 0.15) for (let k = 0; k < n && this.infN > 30 * D && this.rBank <= 0.06 * this.infN; k++) { // only a small flinch at a time
       if (!this.inf[k] || this.st[k] !== 0 || this.capt[k] || this.frozen(k)) continue;
       const so = this.soreAt(k); if (so < 0.15 || Math.random() > so * 0.2 || this.fracInf(k, rad) > 0.8) continue;
       this.inf[k] = 0; this.infN--; this.rBank++; this.flash[k] = Math.max(this.flash[k], 0.25);
     }
     if (this.rBank >= 1 && Math.random() < this.PACE) {
       const cand = [], off = (f / 4) % 3;
-      for (let k = off; k < n; k += 3) { if (this.inf[k] || this.st[k] !== 0 || P.stone[k] || !this.onS[k] || this.imm[k] > f || this.soreAt(k) > 0.05) continue; const fr = this.fracInf(k, rad); if (fr > 0.3) cand.push([fr * 0.4 + Math.hypot(P.u[k] - this.wcu, P.v[k] - this.wcv), k]); }
+      for (let k = off; k < n; k += 3) { if (this.inf[k] || this.st[k] !== 0 || P.stone[k] || !this.onS[k] || this.imm[k] > f) continue; const so = this.soreAt(k), fr = this.fracInf(k, rad); if (fr > 0.3) cand.push([fr * 0.4 + Math.hypot(P.u[k] - this.wcu, P.v[k] - this.wcv) - 2 * so, k]); } // a sore plant still puts back what it pulled in, on its least sore edge
       cand.sort((x, y) => y[0] - x[0]);
       for (let i = 0; i < cand.length && i < 5 * D && this.rBank >= 1; i++) if (this.infectDot(cand[i][1], null)) this.rBank--;
-      this.rBank *= 0.985; // boxed in: what it can't put down, it slowly loses
     }
   }
   // ---- Distinct moves (Rules > Distinct moves). Tap = freeze plant along lines. Two ripples crossing = wall.
   // Pull = blast: frozen plant explodes and chains to frozen plant in reach; unfrozen plant only chips.
   moveOn() { return !!(this.INF && this.INF.move && this.obj === 'infection' && this.fz); }
+  soft(q) { return this.INF.gfence && this.live(q) && this.ripe(q) < 0.8; } // gold fence: a fresh wall doesn't count toward enclosing until it ripens
   rpT() { return Math.min(this.FRZ, 240) * Math.max(0.05, this.PEAK); } // ripening time stays the same however long a prime lasts
   frozen(k) { return this.fz[k] > 0 && this.frame - this.fz[k] < this.FRZ; }
   root(fr) { while (fr.par) fr = fr.par; return fr; } // the wave you sent, for any of its echoes
@@ -1064,7 +1064,7 @@ class Component extends DCLogic {
     c.slow = 1 / (1 + 2 * this.TOUGH);
     this.hp[k] -= Math.min(1, c.e) * (c.dm || 0); if (this.hp[k] <= 0) { this.killSrc = 3; this.explode(k, 0, 0); return; } // a small sting, bigger on the beat
     this.chill[k] += c.e; c.e *= 1 - 0.17 * Math.min(1.5, this.TOUGH); c.s = Math.max(0.05, c.s * 0.93); this.flash[k] = Math.max(this.flash[k], 0.35);
-    if (this.chill[k] >= 1) { this.fz[k] = this.frame; this.bank[k] = c.rb ? 1 : 0; this.raise(c.fr, 1); this.chill[k] = 0; this.flash[k] = Math.max(this.flash[k], 0.5); }
+    if (this.chill[k] >= 1 && this.INF.out) this.chill[k] = 0; if (this.chill[k] >= 1) { this.fz[k] = this.frame; this.bank[k] = c.rb ? 1 : 0; this.raise(c.fr, 1); this.chill[k] = 0; this.flash[k] = Math.max(this.flash[k], 0.5); }
   }
   drag(c) { const v = (this.CSPD || 0.013) * (c.slow || 1); if (c.slow) c.slow = c.slow > 0.9 ? 0 : c.slow + 0.1; return v; } // current crawls through unfrozen plant
   blocked(fr, x, y) { if (!fr.block) return false; const dx = x - fr.u, dy = y - fr.v, b = fr.block[this.angBin(dx, dy)]; return b > 0 && Math.hypot(dx, dy) > b + 0.002; }
@@ -1072,6 +1072,10 @@ class Component extends DCLogic {
   moveFront(A, k, d, gg) { // a wave front is passing dot k; d is how far ahead of the crest k sits
     const P = this.P, fr = A.fr, f = this.frame;
     if (!fr.hard) {
+      if (this.INF.rim && !fr.refl && !this.faint(fr) && d < 0.002 && A.s > 0.12 && !this.inf[k] && !P.stone[k] && this.onS[k] && !(this.wallT[k] > f) && (fr.rimN || 0) < (this.DENS || 1)) { // a tap ring brushing the plant's skin lays a few primes just outside it
+        let near = false; this.forDotsNear(P.u[k], P.v[k], 0.012, (q) => { if (this.inf[q] && this.st[q] === 0) near = true; });
+        if (near) { fr.rimN = (fr.rimN || 0) + 1; const dx = P.u[k] - fr.u, dy = P.v[k] - fr.v, L = Math.hypot(dx, dy) || 1; this.wallT[k] = f + this.FRZ; this.wallB[k] = f; this.imm[k] = Math.max(this.imm[k], this.wallT[k]); this.wnx[k] = dx / L; this.wny[k] = dy / L; this.wallQ.push(k); this.flash[k] = 0.8; }
+      }
       if (fr.refl || this.faint(fr) || A.r > 0.085 || !(this.COND > 0) || A.s * gg < 0.12) return;
       // a few spaced-out lines near the tap carry the freeze
       const C = fr.strand || (fr.strand = []), go = (key, c) => { if (C.length >= 5 || C.some((q) => q[0] === key || Math.hypot(q[1] - P.u[k], q[2] - P.v[k]) < 0.032)) return; C.push([key, P.u[k], P.v[k]]); for (const dr of [1, -1]) this.condP.push(Object.assign({ fr: fr, dir: dr, s: 0.6, trav: 0, fz: 1, dist: 0, e: this.BITE * (fr.pow === undefined ? 1 : fr.pow) * 1.4, dm: 0, far: this.REACH * this.COND / 0.3 }, c)); };
@@ -1099,9 +1103,9 @@ class Component extends DCLogic {
     if (this.frozen(k)) { // an echo leaves unripe plant to ripen, and no wave sets off the trail it laid itself
       if (!this.lit(k) || (this.trl[k] && this.trlBy[k] === own.id) || (echo && this.ripe(k) < 0.5) || this.fuse(k)) return; this.raise(fr, 2); this.shatter(k, 0, 0, pw); return;
     }
-    const dx = P.u[k] - fr.u, dy = P.v[k] - fr.v, so = this.soaked(fr, dx, dy); if (!echo) this.chip(k, this.CHIP * pw * Math.min(1, A.s / 0.6) * so);
+    const dx = P.u[k] - fr.u, dy = P.v[k] - fr.v, so = this.soaked(fr, dx, dy); if (!echo && !(this.INF.clean && fr.hard)) this.chip(k, this.CHIP * pw * Math.min(1, A.s / 0.6) * so);
     // every wave travels, primes, then explodes: a pull leaves a thin primed trail down its middle for the next pull
-    if (this.INF.stage && (!echo || A.s > 0.1) && !this.faint(fr) && fr.dir !== undefined && this.inf[k] && this.st[k] === 0 && !this.capt[k] && so > 0.25 && Math.abs(dx * Math.sin(fr.dir) - dy * Math.cos(fr.dir)) < 0.011) { this.fz[k] = f; this.chill[k] = 0; this.trl[k] = f + 90; this.trlBy[k] = own.id; this.raise(fr, 1); }
+    if (this.INF.stage && !this.INF.out && (!echo || A.s > 0.1) && !this.faint(fr) && fr.dir !== undefined && this.inf[k] && this.st[k] === 0 && !this.capt[k] && so > 0.25 && Math.abs(dx * Math.sin(fr.dir) - dy * Math.cos(fr.dir)) < 0.011) { this.fz[k] = f; this.chill[k] = 0; this.trl[k] = f + 90; this.trlBy[k] = own.id; this.raise(fr, 1); }
   }
   chip(k, d) {
     this.hitD += d; this.hitK = k; if (this.INF.hurt) this.wound(k, d);
@@ -1158,6 +1162,7 @@ class Component extends DCLogic {
     const wall = this.live(k); if (this.st[k] !== 0 || !(this.inf[k] || wall)) return;
     const P = this.P, f = this.frame, gold = this.INF.gold, e = Math.max(this.ripe(k) * (pw === undefined ? 1 : pw), gold && heat || 0), reach = (gold ? 0.014 / Math.sqrt(this.DENS || 1) + 0.04 * e * e * e : 0.02 / Math.sqrt(this.DENS || 1) + 0.03 * e) * (this.BRM || 0.5) / 0.5; len = len || 0;
     if (gold && !wall && e < (this.FIZ || 0.5)) { this.fz[k] = 0; this.trl[k] = 0; this.chip(k, 0.1 + 0.3 * e); return; } // too early: it only fizzles
+    if (gold && wall && this.INF.wfiz && e < 0.3) { this.wallT[k] = 0; this.imm[k] = f; this.flash[k] = 0.5; return; } // an unripe wall just goes out, no blast
     if (!wall && this.INF.grab && !this.blob.ran && this.arm[k] === this.blob.arm) this.runArm(k, e);
     if (!wall && e > 0.7) this.slam(P.u[k], P.v[k], 0.25);
     let more = 0;
@@ -1165,7 +1170,8 @@ class Component extends DCLogic {
     this.killSrc = 1; this.explode(k, 0, 0); this.ce[k] = e; if (wall) { this.ce[k] = 0; this.sk[k] = 0; } if (this.chain % 14 === 1) { this.zv += 0.009; this.energy = Math.min(1, this.energy + 0.25); }
     this.forDotsNear(P.u[k], P.v[k], reach, (q, dd) => {
       if (q === k || this.st[q] !== 0) return; const w = this.live(q); if (!w && !this.inf[q]) return;
-      if (!w && this.frozen(q) && !this.lit(q)) return; if (w || this.frozen(q)) { more++; this.shat.push([q, f + this.slowed(2 + dd * 90), len + dd * (this.bank[q] ? 2 : 1), e * (1 - 2 * dd)]); }
+      if (!w && this.frozen(q) && (!this.lit(q) || this.cool[q] > f)) return; if (w || this.frozen(q)) { more++; this.shat.push([q, f + this.slowed(2 + dd * 90), len + dd * (this.bank[q] ? 2 : 1), e * (1 - 2 * dd)]); }
+      else if (this.INF.out && !this.capt[q] && dd < reach * 0.8) { this.fz[q] = f; this.cool[q] = f + this.slowed(40); this.trl[q] = 0; this.chill[q] = 0; this.flash[q] = 0.8; if (this.INF.surge && e >= 0.85 && !wall) { this.cool[q] = 0; more++; this.shat.push([q, f + this.slowed(6 + dd * 120), len + dd, e * 0.9]); } } // gold surge: a gold blast runs straight on into the plant it primes, cooling each hop // primes outside: a blast primes the plant it touches, for the next pull
       else if (f - this.chipT[q] > 2) { this.chipT[q] = f; this.chip(q, 0.02 + 0.8 * e * e * (1 - dd / reach)); } // a ripe blast also tears up the unfrozen plant beside it
     });
     if (!more && len > 0.06 && this.INF.fuse) this.fuseEnd(k, len);
@@ -1206,7 +1212,7 @@ class Component extends DCLogic {
     const f = this.frame, rad = 0.024 / Math.sqrt(this.DENS || 1);
     this.strays = this.strays.filter((s) => {
       if (f < s.t1) return true; if (this.blocked(s.fr, s.u1, s.v1)) return false; let left = 4;
-      this.forDotsNear(s.u1, s.v1, rad, (k) => { if (left > 0 && this.inf[k] && this.st[k] === 0 && !this.capt[k] && !this.frozen(k)) { this.fz[k] = f; this.chill[k] = 0; this.flash[k] = 1; left--; } });
+      this.forDotsNear(s.u1, s.v1, rad, (k) => { if (left > 0 && !this.INF.out && this.inf[k] && this.st[k] === 0 && !this.capt[k] && !this.frozen(k)) { this.fz[k] = f; this.chill[k] = 0; this.flash[k] = 1; left--; } });
       return false;
     });
   }
@@ -1248,7 +1254,7 @@ class Component extends DCLogic {
     for (const s of this.sparks) {
       if (!s.prim || s.s < 0.05) continue;
       this.forDotsNear(s.u, s.v, 0.0225 * this.XW / Math.sqrt(this.DENS || 1), (k) => {
-        if (this.INF.boom && (!s.hard || this.INF.stage) && this.inf[k] && this.st[k] === 0 && !this.capt[k] && !this.frozen(k)) { this.fz[k] = f; this.chill[k] = 0; this.flash[k] = 0.8; if (s.hard) { this.trl[k] = f + 90; this.trlBy[k] = 0; } this.raise(s.fa, 1); this.raise(s.fb, 1); return; } // crossing taps freeze the plant under them
+        if (this.INF.boom && !this.INF.out && (!s.hard || this.INF.stage) && this.inf[k] && this.st[k] === 0 && !this.capt[k] && !this.frozen(k)) { this.fz[k] = f; this.chill[k] = 0; this.flash[k] = 0.8; if (s.hard) { this.trl[k] = f + 90; this.trlBy[k] = 0; } this.raise(s.fa, 1); this.raise(s.fb, 1); return; } // crossing taps freeze the plant under them
         if (s.ech || this.inf[k] || this.st[k] !== 0 || P.stone[k] || !this.onS[k] || this.wallT[k] > f) return; // echoes prime plant but lay no walls
         this.wallT[k] = f + (this.INF.boom ? this.FRZ : this.WALL); this.wallB[k] = f; if (s.hard && this.INF.stage) { this.trl[k] = f + 90; this.trlBy[k] = 0; } this.imm[k] = Math.max(this.imm[k], this.wallT[k]); this.wnx[k] = s.nx; this.wny[k] = s.ny; this.wallQ.push(k); this.flash[k] = 0.8;
       });
@@ -1395,7 +1401,7 @@ class Component extends DCLogic {
       const add = (m) => {
         if (m < 0) return;
         if (this.inf[m]) { if (comp[m] < 0 && this.st[m] === 0 && !this.capt[m]) { comp[m] = id; st.push(m); mem.push(m); } }
-        else if (this.st[m] === 0 && !P.stone[m] && this.onS[m] && this.imm[m] <= this.frame && lib[m] !== tag) { lib[m] = tag; libs++; }
+        else if (this.st[m] === 0 && !P.stone[m] && this.onS[m] && (this.imm[m] <= this.frame || this.soft(m)) && lib[m] !== tag) { lib[m] = tag; libs++; }
       };
       while (st.length) { const q = st.pop(); add(P.next[q]); add(P.prev[q]); this.forDotsNear(P.u[q], P.v[q], adj, add); }
       const w = frag && mem.length < this.FRAG_MIN * D ? 1 : 0; for (const m of mem) this.weak[m] = w;
@@ -1411,7 +1417,7 @@ class Component extends DCLogic {
     const P = this.P, f = this.frame, cap = P.layout === 'petals' ? mem.length * 0.5 + 30 : mem.length * 2 + 60, seen = this._encS && this._encS.length === P.n ? this._encS : (this._encS = new Int32Array(P.n)), tag = ++this.libS;
     const st = []; let cnt = 0;
     for (const m of mem) seen[m] = tag;
-    const push = (q) => { if (q < 0 || seen[q] === tag) return; seen[q] = tag; if (this.inf[q] || this.st[q] !== 0 || P.stone[q] || this.imm[q] > f) return; if (!this.onS[q]) { cnt = cap; return; } cnt++; st.push(q); };
+    const push = (q) => { if (q < 0 || seen[q] === tag) return; seen[q] = tag; if (this.inf[q] || this.st[q] !== 0 || P.stone[q] || (this.imm[q] > f && !this.soft(q))) return; if (!this.onS[q]) { cnt = cap; return; } cnt++; st.push(q); };
     for (const m of mem) { push(P.next[m]); push(P.prev[m]); this.forDotsNear(P.u[m], P.v[m], adj, push); if (cnt >= cap) return false; }
     while (st.length && cnt < cap) { const q = st.pop(); push(P.next[q]); push(P.prev[q]); this.forDotsNear(P.u[q], P.v[q], adj, push); }
     return cnt < cap;

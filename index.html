@@ -60,7 +60,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="hud" id="name"></div>
 <div class="hud" id="timer">0:00</div>
 <div id="pips" aria-hidden="true" style="position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none"><i></i><i></i></div>
-<div id="build">v.14 12/20/26 22:48</div>
+<div id="build">v.15 12/21/26 04:56</div>
 <button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
 <button class="pill" id="again">New game</button>
 <button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
@@ -90,6 +90,12 @@ const OPTS = [
   ['Moves', 'i', 'boom', 'Crossings ignite', 'Crossing ripples freeze plant too, and walls ripen and blow up when you pull. Off: walls just bounce pulls.'],
   ['Moves', 's', 'Crossing width', 'Crossing width', 'How wide a strip crossing ripples freeze.'],
   ['Moves', 'i', 'ric', 'Lines bounce', 'Priming lines bounce once off walls and the screen edge.'],
+  ['Moves', 'i', 'rim', 'Tap rim', 'A tap ring touching the plant primes a few dots just outside it, so one tap does something.'],
+  ['Moves', 'i', 'clean', 'Clean pulls', 'Pulls no longer scratch the plant. Only blasts hurt it.'],
+  ['Moves', 'i', 'wfiz', 'Unripe walls go out', 'Set off a pink wall before it ripens and it just goes out, no blast.'],
+  ['Moves', 'i', 'gfence', 'Gold fence', 'Walls only count for boxing the plant in once they ripen.'],
+  ['Moves', 'i', 'surge', 'Gold surge', 'A gold blast runs on into the plant it touches, a few steps deep.'],
+  ['Moves', 'i', 'out', 'Prime outside', 'Crossings prime only empty dots, never the plant. A blast primes the plant it touches, ready for your next pull. Off: crossings prime the plant too.'],
   ['Moves', 'i', 'stage', 'Three stages', 'Every wave, echoes too, travels, leaves primed plant behind, and the next pull blows it up. Pulls leave a thin trail. Off: only taps prime.'],
   ['Moves', 'i', 'rev', 'Waves revive', 'A wave gets some strength back when it primes something, and again when it sets something off. Echoes too.'],
   ['Moves', 'i', 'gold', 'Gold rush', 'Gold blasts chain much further. Pull too early and it only fizzles.'],
