@@ -94,7 +94,7 @@ class Component extends DCLogic {
     this.setL = [0, 1, 2, 3, 4].map((i) => () => { this.layout = this.LAYOUTS[i]; this.mapOpen = false; this.demo = null; this.build(); this.newSheet(); this.forceUpdate(); });
     this.OBJS = ['clear', 'hearts', 'windows', 'blight', 'infection']; this.objI = this.objI === undefined ? 4 : this.objI;
     this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1, move: 1, boom: 1, slow: 1, ric: 1, gold: 1, fuse: 1, grab: 1, feed: 1, pick: 0, stage: 1, rev: 1, lim: 0, out: 1, rim: 1, clean: 1, wfiz: 1, gfence: 1, surge: 1, fed: 1, lvl: 1, bfly: 0, bfl: 1, esc: 1, hunt: 1, lure: 1, cresc: 1, arc: 0, xfire: 1, rail: 1, lend: 1, jam: 1, shape: 1, brch: 1, spir: 0, perc: 0, isq: 0, touch: 1, bank: 1 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow', 'move', 'boom', 'slow', 'ric', 'gold', 'fuse', 'grab', 'feed', 'pick', 'stage', 'rev', 'lim', 'out', 'rim', 'clean', 'wfiz', 'gfence', 'surge', 'fed', 'lvl', 'bfly', 'cresc', 'arc', 'xfire', 'rail', 'lend', 'esc', 'jam', 'shape', 'brch', 'spir', 'perc', 'isq', 'touch', 'bank']; this.WLK = 0.5; this.TMIN = 0.4; this.MSPD = 0.33; this.TWIN = 90; this.TREACH = 0.5; this.CHK = 0.9; this.BRN = 2; this.TWIST = 70; this.PERC = 0.6; this.ISQR = 0.15; this.CRESC = 0.5; this.HOLDT = 24; this.LENDN = 3; this.ARCC = 0.014; this.ELECT = 60; this.HOLDI = 24; this.ARCR = 0.2; this.ARCN = 5; this.ARCP = 0; this.ARCX = 1; this.ARCG = 1; this.ARCS = 1; this.FRAG_MIN = 10; this.CORE_AGE = 900;
-    this.FX = { burn: 1, light: 0, charge: 1, trail: 1, wave: 0, die: 1, rim: 0, zap: 1, glow: 1, pips: 1, meet: 1, crk: 0 }; this.FXK = ['burn', 'light', 'charge', 'trail', 'wave', 'die', 'rim', 'zap', 'glow', 'pips', 'meet', 'crk'];
+    this.FX = { burn: 1, light: 0, charge: 1, trail: 1, wave: 0, die: 1, rim: 0, zap: 1, glow: 1, pips: 1, meet: 1, crk: 0, clean: 1 }; this.FXK = ['burn', 'light', 'charge', 'trail', 'wave', 'die', 'rim', 'zap', 'glow', 'pips', 'meet', 'crk', 'clean'];
     this.setFX = this.FXK.map((key) => () => { this.FX[key] = this.FX[key] ? 0 : 1; if (key === 'trail') { this.aid = Object.assign({}, this.aid, { trail: !!this.FX.trail }); this.trailP = []; } this.forceUpdate(); });
     this.tab = 0; this.setTab = [0, 1, 2].map((i) => () => { this.tab = i; this.slDirty = true; this.forceUpdate(); });
     this.mapOpen = false; this.togMap = () => { this.mapOpen = !this.mapOpen; this.forceUpdate(); };
@@ -1305,9 +1305,9 @@ class Component extends DCLogic {
   drawJam(g, W, p, pw) {
     if (!this.INF.jam || pw.len < 0.02 || p.fu === undefined) return; const j = this.jamPow(); if (!j.n) return;
     const x = p.ax * W, y = p.ay * W, dir = Math.atan2(p.ay - p.py, p.ax - p.px), span = this.pshape(pw.len).span, a = 0.25 + 0.5 * j.pow, R0 = W * 0.05, Rf = W * 0.32 * (0.4 + 0.6 * j.pow);
-    g.save(); g.globalCompositeOperation = 'source-over'; g.setLineDash([W * 0.012, W * 0.01]); g.lineWidth = Math.max(1.5, W * 0.004); g.strokeStyle = 'rgba(170,165,180,' + a + ')';
+    g.save(); g.globalCompositeOperation = 'source-over'; if (!this.FX.clean) { g.setLineDash([W * 0.012, W * 0.01]); g.lineWidth = Math.max(1.5, W * 0.004); g.strokeStyle = 'rgba(170,165,180,' + a + ')';
     g.beginPath(); g.moveTo(x + Math.cos(dir - span) * R0, y + Math.sin(dir - span) * R0); g.lineTo(x + Math.cos(dir - span) * Rf, y + Math.sin(dir - span) * Rf); g.moveTo(x + Math.cos(dir + span) * R0, y + Math.sin(dir + span) * R0); g.lineTo(x + Math.cos(dir + span) * Rf, y + Math.sin(dir + span) * Rf); g.stroke();
-    g.beginPath(); g.arc(x, y, Rf, dir - span, dir + span); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(x, y, Rf, dir - span, dir + span); g.stroke(); g.setLineDash([]); }
     g.fillStyle = 'rgba(40,34,48,0.55)'; g.beginPath(); g.arc(x, y, R0, 0, 6.2832); g.fill();
     g.lineWidth = Math.max(2, W * 0.007); g.strokeStyle = 'rgba(120,115,130,0.6)'; g.beginPath(); g.arc(x, y, R0, 0, 6.2832); g.stroke();
     g.strokeStyle = 'rgba(235,230,245,0.9)'; g.beginPath(); g.arc(x, y, R0, -1.5708, -1.5708 + 6.2832 * (1 - j.left)); g.stroke();
@@ -2005,7 +2005,7 @@ class Component extends DCLogic {
     g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
   }
   draw(g, W, dpr) {
-    const P = this.P, n = P.n, f = this.frame, fx2 = (x) => x.toFixed(2), FS = this.fs || [], WL = this.WLK === undefined ? 1 : this.WLK, wc = this.W_CREST * (0.45 + 0.55 * WL), st0 = (k) => this.st[k] !== 0;
+    const P = this.P, n = P.n, f = this.frame, fx2 = (x) => x.toFixed(2), FS = this.fs || [], WL = (this.WLK === undefined ? 1 : this.WLK) * (this.FX.clean ? 0.35 : 1), wc = this.W_CREST * (0.45 + 0.55 * WL), st0 = (k) => this.st[k] !== 0;
     let tension = 0, pw = null;
     if (this.press) { pw = this.power(this.press); tension = Math.min(1, pw.len / this.MAXPULL + pw.hold * 0.3); }
     const firm = this.moveOn() ? this.WEIGHT : 0;
@@ -2020,9 +2020,9 @@ class Component extends DCLogic {
     g.drawImage(this.paper(Math.round(W * dpr)), -W * 0.08, -W * 0.08, W * 1.16, W * 1.16); // oversized so zooming out never shows its edge
     g.globalCompositeOperation = 'lighter';
     FS.forEach((A) => {
-      if (A.r <= 0.005 || (this.FX && !this.FX.wave)) return;
-      const wk = this.INF.jam && A.fr.hard ? this.root(A.fr).pow : undefined, wf = wk === undefined ? 1 : 0.3 + 0.7 * wk, al = Math.min(0.22, A.s * 0.35) * wf * (this.WLK === undefined ? 1 : this.WLK);
-      g.lineWidth = (A.fr.shock ? 3 : (A.fr.hot ? 2.2 : 1)) * (0.5 + 0.5 * wf);
+      if (A.r <= 0.005 || (this.FX && !this.FX.wave && !this.FX.clean)) return;
+      const wk = this.INF.jam && A.fr.hard ? this.root(A.fr).pow : undefined, wf = wk === undefined ? 1 : 0.3 + 0.7 * wk, al = (this.FX.clean ? Math.min(0.45, A.s * 0.5) : Math.min(0.22, A.s * 0.35)) * wf * (this.WLK === undefined ? 1 : this.WLK);
+      g.lineWidth = (this.FX.clean ? 0.8 : (A.fr.shock ? 3 : (A.fr.hot ? 2.2 : 1))) * (0.5 + 0.5 * wf);
       g.strokeStyle = A.fr.shock ? 'rgba(255,210,120,' + fx2(al * 2) + ')' : (A.fr.hot ? 'rgba(255,246,222,' + fx2(Math.min(0.9, al * 3.5)) + ')' : 'rgba(225,205,235,' + fx2(al) + ')');
       g.beginPath();
       if (A.fr.refl) {
@@ -2030,7 +2030,7 @@ class Component extends DCLogic {
         for (let q = 0; q <= N; q++) { const an = a0 + (a1 - a0) * q / N, x = A.fr.u + Math.cos(an) * A.r, y = A.fr.v + Math.sin(an) * A.r; if (this.inSpan(A.fr, x, y)) { if (pen) g.lineTo(x * W, y * W); else g.moveTo(x * W, y * W); pen = true; } else pen = false; }
       } else if (A.fr.dir !== undefined) g.arc(A.fr.u * W, A.fr.v * W, A.r * W, A.fr.dir - (A.fr.span || 0.55), A.fr.dir + (A.fr.span || 0.55)); else g.arc(A.fr.u * W, A.fr.v * W, A.r * W, 0, 6.2832);
       g.stroke();
-      if (this.aid.ghost && A.fr.hard && !A.fr.refl && A.s > 0.08) { const r2 = (A.r + A.fr.spd * 60) * W, sp = A.fr.span || 0.55; g.setLineDash([2, 6]); g.lineWidth = 1.2; g.strokeStyle = 'rgba(255,236,200,' + fx2(Math.min(0.45, A.s * 0.8)) + ')'; g.beginPath(); if (A.fr.dir !== undefined) g.arc(A.fr.u * W, A.fr.v * W, r2, A.fr.dir - sp, A.fr.dir + sp); else g.arc(A.fr.u * W, A.fr.v * W, r2, 0, 6.2832); g.stroke(); g.setLineDash([]); }
+      if (!this.FX.clean && this.aid.ghost && A.fr.hard && !A.fr.refl && A.s > 0.08) { const r2 = (A.r + A.fr.spd * 60) * W, sp = A.fr.span || 0.55; g.setLineDash([2, 6]); g.lineWidth = 1.2; g.strokeStyle = 'rgba(255,236,200,' + fx2(Math.min(0.45, A.s * 0.8)) + ')'; g.beginPath(); if (A.fr.dir !== undefined) g.arc(A.fr.u * W, A.fr.v * W, r2, A.fr.dir - sp, A.fr.dir + sp); else g.arc(A.fr.u * W, A.fr.v * W, r2, 0, 6.2832); g.stroke(); g.setLineDash([]); }
     });
     let L = null;
     if (this.press) { const p = this.press, loose = 1 + (1 - p.intact) * 0.8; L = { u: p.ax, v: p.ay, ox: (p.px - p.ax) * 0.6 * loose, oy: (p.py - p.ay) * 0.6 * loose, s2: 2 * Math.pow(0.08 + 0.12 * Math.min(1, pw.len / this.MAXPULL), 2) }; }
@@ -2040,7 +2040,7 @@ class Component extends DCLogic {
     this.drawBody(g, W);
     if (this.obsOn.pool) this.pools.forEach((pl) => { const x = pl.u * W, y = pl.v * W, r = pl.r * W, gr = g.createRadialGradient(x, y, r * 0.2, x, y, r * 1.08); gr.addColorStop(0, 'rgba(14,30,46,0.6)'); gr.addColorStop(0.85, 'rgba(18,40,60,0.45)'); gr.addColorStop(1, 'rgba(18,40,60,0)'); g.globalCompositeOperation = 'source-over'; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r * 1.08, 0, 6.2832); g.fill(); g.strokeStyle = 'rgba(120,180,230,' + fx2(0.18 + 0.08 * Math.sin(f * 0.04)) + ')'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.stroke(); });
     if (this.aid.heat) { g.globalCompositeOperation = 'lighter'; for (let k = 0; k < n; k++) { const pk = this.pr[k]; if (pk < 0.1 || st0(k)) continue; const r = W * 0.024; g.globalAlpha = Math.min(0.5, 0.32 * pk); g.drawImage(this.hspr, P.u[k] * W - r, P.v[k] * W - r, r * 2, r * 2); } g.globalAlpha = 1; }
-    if (this.aid.trail && this.trailP) { g.globalCompositeOperation = 'lighter'; this.trailP.forEach((q) => { const p = (f - q.t) / 70; if (p < 1) this.dot(g, q.u * W, q.v * W, 1.3, 'rgba(255,232,200,' + fx2(0.4 * (1 - p) * Math.min(1, q.s * 2)) + ')'); }); }
+    if (!this.FX.clean && this.aid.trail && this.trailP) { g.globalCompositeOperation = 'lighter'; this.trailP.forEach((q) => { const p = (f - q.t) / 70; if (p < 1) this.dot(g, q.u * W, q.v * W, 1.3, 'rgba(255,232,200,' + fx2(0.4 * (1 - p) * Math.min(1, q.s * 2)) + ')'); }); }
     g.globalCompositeOperation = 'lighter';
     const EN = this.energy, ms = this.moths, hurt = this.inf && (this.INF.hurt || this.jelly()) && !this.reduced, die = this.dieT && this.FX && this.FX.die;
     g.lineCap = 'round';
@@ -2121,21 +2121,21 @@ class Component extends DCLogic {
     g.globalCompositeOperation = 'lighter';
     if (!this.noDebris) this.parts.forEach((q) => { const p = (f - q.t0) / q.life; g.strokeStyle = 'rgba(' + q.c + ',' + fx2(0.9 * (1 - p)) + ')'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(q.x * W, q.y * W); g.lineTo((q.x - q.vx * 4) * W, (q.y - q.vy * 4) * W); g.stroke(); });
     if (this.condP && this.condP.length) {
-      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const RR = this.RR || 34;
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const RR = this.RR || 34, CK = this.FX.clean ? 0.35 : 1, CW = this.FX.clean ? 0.8 : 2; // Clean look: the pulse is a thin faint thread
       if (P.lines) for (const c of this.condP) {
         const al = Math.min(0.9, c.s * 1.4), T = Math.min(0.05 / P.lines[c.ln].step, c.trav); if (c.u === undefined) continue;
-        g.strokeStyle = 'rgba(' + (c.hard ? '255,214,150' : '205,180,255') + ',' + fx2(al * 0.7) + ')'; g.lineWidth = 2; g.beginPath(); g.moveTo(c.u * W, c.v * W);
+        g.strokeStyle = 'rgba(' + (c.hard ? '255,214,150' : '205,180,255') + ',' + fx2(al * 0.7 * CK) + ')'; g.lineWidth = CW; g.beginPath(); g.moveTo(c.u * W, c.v * W);
         for (let b = 1; b <= T; b++) { const q = this.lineUV(c, b); if (!q) break; g.lineTo(q[0] * W, q[1] * W); } g.stroke();
-        this.dot(g, c.u * W, c.v * W, 2.2, 'rgba(255,250,240,' + fx2(al) + ')');
+        this.dot(g, c.u * W, c.v * W, 2.2 * (CW / 2 + 0.3), 'rgba(255,250,240,' + fx2(al * CK) + ')');
       }
       else for (const c of this.condP) { const rad = c.ring / RR * 0.72, wa = c.a + (this.ringRot ? this.ringRot[c.ring] || 0 : 0), tail = Math.min(0.5, 0.05 / Math.max(0.03, rad)), al = Math.min(0.9, c.s * 1.4), col = c.hard ? '255,214,150' : '205,180,255';
-        g.strokeStyle = 'rgba(' + col + ',' + fx2(al * 0.7) + ')'; g.lineWidth = 2; g.beginPath(); if (c.dir > 0) g.arc(0.5 * W, 0.5 * W, rad * W, wa - tail, wa); else g.arc(0.5 * W, 0.5 * W, rad * W, wa, wa + tail); g.stroke();
-        this.dot(g, c.u * W, c.v * W, 2.2, 'rgba(255,250,240,' + fx2(al) + ')'); }
+        g.strokeStyle = 'rgba(' + col + ',' + fx2(al * 0.7 * CK) + ')'; g.lineWidth = CW; g.beginPath(); if (c.dir > 0) g.arc(0.5 * W, 0.5 * W, rad * W, wa - tail, wa); else g.arc(0.5 * W, 0.5 * W, rad * W, wa, wa + tail); g.stroke();
+        this.dot(g, c.u * W, c.v * W, 2.2 * (CW / 2 + 0.3), 'rgba(255,250,240,' + fx2(al * CK) + ')'); }
       g.globalCompositeOperation = 'source-over';
     }
     this.drawTargets(g, W, f);
     this.drawObstacles(g, W, f);
-    this.drawInfection(g, W, f); if (this.bf) this.drawBfly(g, W); this.drawZaps(g, W); this.drawStrays(g, W); this.drawHits(g, W); this.drawCracks(g, W); this.drawMeet(g, W); this.drawArc(g, W); this.drawTouch(g, W);
+    this.drawInfection(g, W, f); if (this.bf) this.drawBfly(g, W); if (!this.FX.clean) { this.drawZaps(g, W); this.drawStrays(g, W); this.drawHits(g, W); this.drawCracks(g, W); this.drawMeet(g, W); } // Clean look: no extra lines, sparks or flashes this.drawArc(g, W); this.drawTouch(g, W);
     if (this.blightB) this.drawBlight(g, W, f);
     if (this.press && pw && pw.len > 0.02 && !this.demo && !this.moveOn()) {
       const p = this.press, amp = Math.min(2.6, pw.A), spd = this.CUV * this.sz * Math.min(2.6, 0.75 + 0.35 * amp * amp) * this.WS, nf = { u: p.ax, v: p.ay, dir: Math.atan2(-(p.py - p.ay), -(p.px - p.ax)), span: this.pshape(pw.len).span };

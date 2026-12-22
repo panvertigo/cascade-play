@@ -60,7 +60,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="hud" id="name"></div>
 <div class="hud" id="timer">0:00</div>
 <div id="pips" aria-hidden="true" style="position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none"><i></i><i></i></div>
-<div id="build">v.23 12/21/26 22:05</div>
+<div id="build">v.24 12/21/26 22:14</div>
 <button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
 <button class="pill" id="again">New game</button>
 <button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
@@ -120,6 +120,7 @@ const OPTS = [
   ['Moves', 's', 'Pulse reach', 'Pulse reach', 'With Two touches prime: how far a tap pulse runs along the rails.'],
   ['Moves', 'i', 'bank', 'Bank shots', 'One of the two touches has to come off a wall: a ripple or pull that bounced. Dots touched once glow blue, or orange if that touch bounced.'],
   ['Moves', 's', 'Touch strength', 'Touch strength', 'How strong a ripple has to be to count as a touch. Higher means only fresh waves and first bounces count, so you have to place them carefully.'],
+  ['Look', 'f', 'clean', 'Clean look', 'Waves are one thin line, no aim lines, trails, streaks, sparks or flashes. Off brings them back.'],
   ['Look', 's', 'Wave look', 'Wave look', 'How bright and wide ripples look. Does not change what they do.'],
   ['Moves', 'i', 'arc', 'Charge first', 'Quick tap sends a short pulse down the rails; they stay charged about a second. Keep your finger still 0.4 s and a ring fires by itself, and keeps firing while you hold. Drag and it is a pull. A ring primes only where it crosses a charged rail.'],
   ['Moves', 's', 'Ring repeat', 'Ring repeat', 'With Charge first: how often a held finger fires another ring.'],
@@ -183,7 +184,7 @@ const LAY = {
   Game: ['Game:Spread speed', 'Game:Pace', 'Game:Lose at', 'Game:Starting size', 'Moves:lvl', 'Moves:esc', 'Moves:bfly'],
   Moves: ['Moves:touch', 'Moves:bank', 'Moves:Touch strength', 'Moves:Touch window', 'Moves:Move speed', 'Moves:Pulse reach', 'Moves:Freeze lasts', 'Moves:Ripen peak', 'Moves:jam', 'Moves:shape', 'Moves:slow', 'Moves:Slow speed'],
   Chains: ['Moves:Chain power', 'Moves:Burn size', 'Moves:brch', 'Moves:Branches', 'Moves:spir', 'Moves:Spiral twist', 'Moves:perc', 'Moves:Spread chance', 'Moves:isq', 'Moves:Fade distance'],
-  Look: ['Look:Wave look', 'Look:wave', 'Look:glow', 'Look:charge'],
+  Look: ['Look:clean', 'Look:Wave look', 'Look:wave', 'Look:glow', 'Look:charge'],
 };
 const used = new Set(), ROWS = [];
 for (const p in LAY) for (const id of LAY[p]) { const r = OPTS.find((o) => o[0] + ':' + o[2] === id); if (r) { used.add(r); ROWS.push([p].concat(r.slice(1))); } }
