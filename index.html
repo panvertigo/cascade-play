@@ -60,7 +60,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="hud" id="name"></div>
 <div class="hud" id="timer">0:00</div>
 <div id="pips" aria-hidden="true" style="position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none"><i></i><i></i></div>
-<div id="build">v.20 12/21/26 17:39</div>
+<div id="build">v.21 12/21/26 20:31</div>
 <button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
 <button class="pill" id="again">New game</button>
 <button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
@@ -114,6 +114,10 @@ const OPTS = [
   ['Moves', 'i', 'lvl', 'Levels', 'Each win, the next plant is bigger and faster. A loss steps back a level.'],
   ['Moves', 'i', 'esc', 'Plant speeds up', 'The plant grows faster the longer a round lasts.'],
   ['Moves', 'i', 'bfly', 'Butterflies', 'Five slow butterflies flee the green. Tentacles hunt them, your blasts can hit them. Lose them all and you lose.'],
+  ['Moves', 'i', 'touch', 'Two touches prime', 'A tap sends a pulse far down the rails and a ring at once. Any two different moves passing an empty dot (taps or pulls) prime it. Dots touched once glow faint blue. Only pulls set primes off. Turn off Charge first while this is on.'],
+  ['Moves', 's', 'Move speed', 'Move speed', 'With Two touches prime: how fast pulses, rings and pulls travel.'],
+  ['Moves', 's', 'Touch window', 'Touch window', 'With Two touches prime: how long a first touch waits for a second.'],
+  ['Moves', 's', 'Pulse reach', 'Pulse reach', 'With Two touches prime: how far a tap pulse runs along the rails.'],
   ['Moves', 'i', 'arc', 'Charge first', 'Quick tap sends a short pulse down the rails; they stay charged about a second. Keep your finger still 0.4 s and a ring fires by itself, and keeps firing while you hold. Drag and it is a pull. A ring primes only where it crosses a charged rail.'],
   ['Moves', 's', 'Ring repeat', 'Ring repeat', 'With Charge first: how often a held finger fires another ring.'],
   ['Moves', 's', 'Charge lasts', 'Charge lasts', 'With Charge first: how long a rail stays charged after a tap.'],
