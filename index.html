@@ -60,7 +60,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="hud" id="name"></div>
 <div class="hud" id="timer">0:00</div>
 <div id="pips" aria-hidden="true" style="position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none"><i></i><i></i></div>
-<div id="build">v.21 12/21/26 20:31</div>
+<div id="build">v.22 12/21/26 20:57</div>
 <button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
 <button class="pill" id="again">New game</button>
 <button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
@@ -114,10 +114,13 @@ const OPTS = [
   ['Moves', 'i', 'lvl', 'Levels', 'Each win, the next plant is bigger and faster. A loss steps back a level.'],
   ['Moves', 'i', 'esc', 'Plant speeds up', 'The plant grows faster the longer a round lasts.'],
   ['Moves', 'i', 'bfly', 'Butterflies', 'Five slow butterflies flee the green. Tentacles hunt them, your blasts can hit them. Lose them all and you lose.'],
-  ['Moves', 'i', 'touch', 'Two touches prime', 'A tap sends a pulse far down the rails and a ring at once. Any two different moves passing an empty dot (taps or pulls) prime it. Dots touched once glow faint blue. Only pulls set primes off. Turn off Charge first while this is on.'],
+  ['Moves', 'i', 'touch', 'Two touches prime', 'A tap sends a pulse far down the rails and a ring at once. Two different moves passing an empty dot at nearly the same moment prime it. Only pulls set primes off.'],
   ['Moves', 's', 'Move speed', 'Move speed', 'With Two touches prime: how fast pulses, rings and pulls travel.'],
-  ['Moves', 's', 'Touch window', 'Touch window', 'With Two touches prime: how long a first touch waits for a second.'],
+  ['Moves', 's', 'Touch window', 'Touch window', 'How close together the two touches must land. Short means waves have to really cross.'],
   ['Moves', 's', 'Pulse reach', 'Pulse reach', 'With Two touches prime: how far a tap pulse runs along the rails.'],
+  ['Moves', 'i', 'bank', 'Bank shots', 'One of the two touches has to come off a wall: a ripple or pull that bounced. Dots touched once glow blue, or orange if that touch bounced.'],
+  ['Moves', 's', 'Touch strength', 'Touch strength', 'How strong a ripple has to be to count as a touch. Higher means only fresh waves and first bounces count, so you have to place them carefully.'],
+  ['Look', 's', 'Wave look', 'Wave look', 'How bright and wide ripples look. Does not change what they do.'],
   ['Moves', 'i', 'arc', 'Charge first', 'Quick tap sends a short pulse down the rails; they stay charged about a second. Keep your finger still 0.4 s and a ring fires by itself, and keeps firing while you hold. Drag and it is a pull. A ring primes only where it crosses a charged rail.'],
   ['Moves', 's', 'Ring repeat', 'Ring repeat', 'With Charge first: how often a held finger fires another ring.'],
   ['Moves', 's', 'Charge lasts', 'Charge lasts', 'With Charge first: how long a rail stays charged after a tap.'],
@@ -175,7 +178,17 @@ const OPTS = [
 ];
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const menu = $('settings'), refresh = [];
-const PAGES = ['Game', 'Moves', 'Plant', 'Look', 'More'], page = {}, tab = {}, tabs = el('div', { className: 'row tabs' }); tabs.setAttribute('role', 'tablist'); menu.append(tabs);
+// The short list up front; everything else waits in Old stuff.
+const LAY = {
+  Game: ['Game:Spread speed', 'Game:Pace', 'Game:Lose at', 'Game:Starting size', 'Moves:lvl', 'Moves:esc', 'Moves:bfly'],
+  Moves: ['Moves:touch', 'Moves:bank', 'Moves:Touch strength', 'Moves:Touch window', 'Moves:Move speed', 'Moves:Pulse reach', 'Moves:Freeze lasts', 'Moves:Ripen peak', 'Moves:jam', 'Moves:shape', 'Moves:slow', 'Moves:Slow speed'],
+  Chains: ['Moves:Chain power', 'Moves:Burn size', 'Moves:brch', 'Moves:Branches', 'Moves:spir', 'Moves:Spiral twist', 'Moves:perc', 'Moves:Spread chance', 'Moves:isq', 'Moves:Fade distance'],
+  Look: ['Look:Wave look', 'Look:wave', 'Look:glow', 'Look:charge'],
+};
+const used = new Set(), ROWS = [];
+for (const p in LAY) for (const id of LAY[p]) { const r = OPTS.find((o) => o[0] + ':' + o[2] === id); if (r) { used.add(r); ROWS.push([p].concat(r.slice(1))); } }
+for (const r of OPTS) if (!used.has(r)) ROWS.push(['Old'].concat(r.slice(1), r[0]));
+const PAGES = ['Game', 'Moves', 'Chains', 'Look', 'Old'], page = {}, tab = {}, tabs = el('div', { className: 'row tabs' }); tabs.setAttribute('role', 'tablist'); menu.append(tabs);
 const openPage = (p) => { for (const q of PAGES) { page[q].hidden = q !== p; tab[q].setAttribute('aria-selected', q === p); } menu.scrollTop = 0; };
 for (const p of PAGES) { page[p] = el('div', { hidden: true }); page[p].setAttribute('role', 'tabpanel'); page[p].setAttribute('aria-label', p); tab[p] = el('button', { textContent: p, onclick: () => openPage(p) }); tab[p].setAttribute('role', 'tab'); tabs.append(tab[p]); menu.append(page[p]); }
 openPage('Game');
@@ -183,9 +196,9 @@ const maps = el('select', { onchange: () => { game.setL[maps.selectedIndex](); }
 refresh.push(() => { maps.selectedIndex = Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings')); });
 const greens = el('select', { onchange: () => { game.GREEN = greens.selectedIndex; } }, ...game.GREENS.map((q) => el('option', { textContent: q.name }))); greens.setAttribute('aria-label', 'Plant color'); page.Look.append(greens);
 refresh.push(() => { greens.selectedIndex = game.GREEN; });
-for (const [g, kind, key, name, info] of OPTS) {
+for (const [g, kind, key, name, info, was] of ROWS) {
   const box = page[g];
-  const hint = el('p', { textContent: info, hidden: true }), label = el('button', { className: 'nm', textContent: name, onclick: () => { hint.hidden = !hint.hidden; } });
+  const hint = el('p', { textContent: info, hidden: true }), label = el('button', { className: 'nm', textContent: was ? was + ': ' + name : name, onclick: () => { hint.hidden = !hint.hidden; } });
   if (kind === 's') {
     const S = game.SL.find((q) => q.label === key), val = el('b'), inp = el('input', { type: 'range', min: S.min, max: S.max, step: S.step }); inp.setAttribute('aria-label', name);
     const show = () => { inp.value = S.get(); val.textContent = S.fmt(+S.get().toFixed(2)); };

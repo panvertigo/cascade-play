@@ -55,6 +55,8 @@ class Component extends DCLogic {
       { label: 'Jelly', min: 0, max: 2, step: 0.1, get: () => this.JEL, set: (v) => { this.JEL = v; }, fmt: (v) => (v ? v.toFixed(1) + '×' : 'Off') },
       { label: 'Toughness', min: 0, max: 2, step: 0.25, get: () => this.TOUGH, set: (v) => { this.TOUGH = v; }, fmt: (v) => v.toFixed(2) + '×' },
       { label: 'Prime lasts', min: 0.25, max: 6, step: 0.25, get: () => this.PRIME_S, set: (v) => { this.PRIME_S = v; }, fmt: (v) => v + ' s' },
+      { label: 'Touch strength', min: 0.05, max: 0.8, step: 0.05, get: () => this.TMIN, set: (v) => { this.TMIN = v; }, fmt: (v) => Math.round(v * 100) + '%' },
+      { label: 'Wave look', min: 0.1, max: 1, step: 0.05, get: () => this.WLK, set: (v) => { this.WLK = v; }, fmt: (v) => Math.round(v * 100) + '%' },
       { label: 'Move speed', min: 0.15, max: 1, step: 0.05, get: () => this.MSPD, set: (v) => { this.MSPD = v; }, fmt: (v) => Math.round(v * 100) + '%' },
       { label: 'Touch window', min: 0.5, max: 6, step: 0.5, get: () => this.TWIN / 60, set: (v) => { this.TWIN = Math.round(v * 60); }, fmt: (v) => v.toFixed(1) + ' s' },
       { label: 'Pulse reach', min: 0.1, max: 1, step: 0.05, get: () => this.TREACH, set: (v) => { this.TREACH = v; }, fmt: (v) => v.toFixed(2) },
@@ -91,7 +93,7 @@ class Component extends DCLogic {
     this.LAYOUTS = ['rings', 'sunflower', 'twin', 'petals', 'hex'];
     this.setL = [0, 1, 2, 3, 4].map((i) => () => { this.layout = this.LAYOUTS[i]; this.mapOpen = false; this.demo = null; this.build(); this.newSheet(); this.forceUpdate(); });
     this.OBJS = ['clear', 'hearts', 'windows', 'blight', 'infection']; this.objI = this.objI === undefined ? 4 : this.objI;
-    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1, move: 1, boom: 1, slow: 1, ric: 1, gold: 1, fuse: 1, grab: 1, feed: 1, pick: 0, stage: 1, rev: 1, lim: 0, out: 1, rim: 1, clean: 1, wfiz: 1, gfence: 1, surge: 1, fed: 1, lvl: 1, bfly: 0, bfl: 1, esc: 1, hunt: 1, lure: 1, cresc: 1, arc: 0, xfire: 1, rail: 1, lend: 1, jam: 1, shape: 1, brch: 1, spir: 0, perc: 0, isq: 0, touch: 1 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow', 'move', 'boom', 'slow', 'ric', 'gold', 'fuse', 'grab', 'feed', 'pick', 'stage', 'rev', 'lim', 'out', 'rim', 'clean', 'wfiz', 'gfence', 'surge', 'fed', 'lvl', 'bfly', 'cresc', 'arc', 'xfire', 'rail', 'lend', 'esc', 'jam', 'shape', 'brch', 'spir', 'perc', 'isq', 'touch']; this.MSPD = 0.33; this.TWIN = 90; this.TREACH = 0.5; this.CHK = 0.9; this.BRN = 2; this.TWIST = 70; this.PERC = 0.6; this.ISQR = 0.15; this.CRESC = 0.5; this.HOLDT = 24; this.LENDN = 3; this.ARCC = 0.014; this.ELECT = 60; this.HOLDI = 24; this.ARCR = 0.2; this.ARCN = 5; this.ARCP = 0; this.ARCX = 1; this.ARCG = 1; this.ARCS = 1; this.FRAG_MIN = 10; this.CORE_AGE = 900;
+    this.INF = { res: 0, col: 1, spore: 0, cp: 0, frag: 1, spin: 0, enc: 1, line: 1, hurt: 1, grow: 1, move: 1, boom: 1, slow: 1, ric: 1, gold: 1, fuse: 1, grab: 1, feed: 1, pick: 0, stage: 1, rev: 1, lim: 0, out: 1, rim: 1, clean: 1, wfiz: 1, gfence: 1, surge: 1, fed: 1, lvl: 1, bfly: 0, bfl: 1, esc: 1, hunt: 1, lure: 1, cresc: 1, arc: 0, xfire: 1, rail: 1, lend: 1, jam: 1, shape: 1, brch: 1, spir: 0, perc: 0, isq: 0, touch: 1, bank: 1 }; this.INFK = ['res', 'col', 'spore', 'cp', 'frag', 'spin', 'enc', 'line', 'hurt', 'grow', 'move', 'boom', 'slow', 'ric', 'gold', 'fuse', 'grab', 'feed', 'pick', 'stage', 'rev', 'lim', 'out', 'rim', 'clean', 'wfiz', 'gfence', 'surge', 'fed', 'lvl', 'bfly', 'cresc', 'arc', 'xfire', 'rail', 'lend', 'esc', 'jam', 'shape', 'brch', 'spir', 'perc', 'isq', 'touch', 'bank']; this.WLK = 0.5; this.TMIN = 0.4; this.MSPD = 0.33; this.TWIN = 18; this.TREACH = 0.5; this.CHK = 0.9; this.BRN = 2; this.TWIST = 70; this.PERC = 0.6; this.ISQR = 0.15; this.CRESC = 0.5; this.HOLDT = 24; this.LENDN = 3; this.ARCC = 0.014; this.ELECT = 60; this.HOLDI = 24; this.ARCR = 0.2; this.ARCN = 5; this.ARCP = 0; this.ARCX = 1; this.ARCG = 1; this.ARCS = 1; this.FRAG_MIN = 10; this.CORE_AGE = 900;
     this.FX = { burn: 1, light: 0, charge: 1, trail: 1, wave: 0, die: 1, rim: 0, zap: 1, glow: 1, pips: 1, meet: 1, crk: 0 }; this.FXK = ['burn', 'light', 'charge', 'trail', 'wave', 'die', 'rim', 'zap', 'glow', 'pips', 'meet', 'crk'];
     this.setFX = this.FXK.map((key) => () => { this.FX[key] = this.FX[key] ? 0 : 1; if (key === 'trail') { this.aid = Object.assign({}, this.aid, { trail: !!this.FX.trail }); this.trailP = []; } this.forceUpdate(); });
     this.tab = 0; this.setTab = [0, 1, 2].map((i) => () => { this.tab = i; this.slDirty = true; this.forceUpdate(); });
@@ -790,7 +792,7 @@ class Component extends DCLogic {
     this.inf = new Uint8Array(n); this.ires = new Float32Array(n * 4); this.infT = new Int32Array(n); this.weak = new Uint8Array(n); this.comp = new Int32Array(n); this.capt = new Uint8Array(n); this.capQ = []; this.mop = 0; this.imm = new Int32Array(n); this.lib = new Int32Array(n); this.libS = 0; this.captures = 0; this.spores = []; this.cps = []; this.infN = 0; this.ikR = 0; this.hubT = -99; this.lastCP = -99; this.infPeak = 0; this.infStarted = false;
     this.gw = new Float32Array(n); this.dvu = 0; this.dvv = 0; this.head = null; this.hits = []; this.arm = new Int32Array(n); this.bank = new Uint8Array(n); this.trl = new Int32Array(n); this.trlBy = new Int32Array(n); this.hitR = new Int32Array(n); this.ends = []; this.md = null;
     this.hx = new Float32Array(n); this.hy = new Float32Array(n); this.hvx = new Float32Array(n); this.hvy = new Float32Array(n); this.dieT = new Int32Array(n).fill(-999);
-    this.elec = new Int32Array(n); this.elecL = new Int32Array(n); this.fz = new Int32Array(n); this.cool = new Int32Array(n); this.bOrg = new Int32Array(n); this.touchS = new Int32Array(n); this.touchT = new Int32Array(n); this.bDir = new Float32Array(n).fill(NaN); this.orgXY = new Map(); this.bLen = new Float32Array(n); this.bT = new Int32Array(n).fill(-999); this.chill = new Float32Array(n); this.wallT = new Int32Array(n); this.wallB = new Int32Array(n); this.wnx = new Float32Array(n); this.wny = new Float32Array(n); this.wallQ = []; this.shat = []; this.hitBy = new Int32Array(n); this.chipT = new Int32Array(n).fill(-99);
+    this.elec = new Int32Array(n); this.elecL = new Int32Array(n); this.fz = new Int32Array(n); this.cool = new Int32Array(n); this.bOrg = new Int32Array(n); this.touchS = new Int32Array(n); this.touchT = new Int32Array(n); this.touchB = new Uint8Array(n); this.bDir = new Float32Array(n).fill(NaN); this.orgXY = new Map(); this.bLen = new Float32Array(n); this.bT = new Int32Array(n).fill(-999); this.chill = new Float32Array(n); this.wallT = new Int32Array(n); this.wallB = new Int32Array(n); this.wnx = new Float32Array(n); this.wny = new Float32Array(n); this.wallQ = []; this.shat = []; this.hitBy = new Int32Array(n); this.chipT = new Int32Array(n).fill(-99);
     this.lastTap = this.frame; this.tapN = 2; this.feeds = []; this.strays = []; this.debt = 0; this.hitD = 0; this.hitK = -1; this.zapK = -1; this.shoots = []; this.lastShoot = -99; this.zaps = []; this.lastZap = -99;
     this.sore = new Float32Array(576); this.wS = new Float32Array(576); this.wList = []; this.soreMax = 0; this.rBank = 0; this.wcu = 0.5; this.wcv = 0.5;
     this.onS = new Uint8Array(n); this.onN = 0;
@@ -1129,14 +1131,14 @@ class Component extends DCLogic {
     this.energy = Math.min(1, this.energy + 0.3 * pw.pow);
   }
   // Two touches prime: any two different moves (a tap's pulse and ring count as one) passing an empty dot outside the plant within TWIN make it a primed wall.
-  touch(k, src, u, v) {
+  touch(k, src, u, v, bnc) { // bnc: this touch came off a wall (Bank shots needs one of the two to)
     const P = this.P, f = this.frame; if (!src || this.inf[k] || P.stone[k] || this.st[k] !== 0 || !this.onS[k] || this.wallT[k] > f) return;
-    if (this.touchS[k] && this.touchS[k] !== src && f - this.touchT[k] < this.TWIN) { if (this.wallQ.length >= this.WCAP * (this.DENS || 1)) return; /* full: keep the primes you already have */ const dx = P.u[k] - u, dy = P.v[k] - v, L = Math.hypot(dx, dy) || 1; this.wallT[k] = f + this.frz(); this.wallB[k] = f; this.imm[k] = Math.max(this.imm[k], this.wallT[k]); this.wnx[k] = dx / L; this.wny[k] = dy / L; this.wallQ.push(k); this.flash[k] = 0.8; this.touchS[k] = 0; return; }
-    this.touchS[k] = src; this.touchT[k] = f; this.touchLast = f;
+    if (this.touchS[k] && this.touchS[k] !== src && f - this.touchT[k] < this.TWIN && (!this.INF.bank || bnc || this.touchB[k])) { if (this.wallQ.length >= this.WCAP * (this.DENS || 1)) return; /* full: keep the primes you already have */ const dx = P.u[k] - u, dy = P.v[k] - v, L = Math.hypot(dx, dy) || 1; this.wallT[k] = f + this.frz(); this.wallB[k] = f; this.imm[k] = Math.max(this.imm[k], this.wallT[k]); this.wnx[k] = dx / L; this.wny[k] = dy / L; this.wallQ.push(k); this.flash[k] = 0.8; this.touchS[k] = 0; return; }
+    if (this.touchS[k] === src && f - this.touchT[k] < this.TWIN) { this.touchB[k] = this.touchB[k] || (bnc ? 1 : 0); return; } this.touchS[k] = src; this.touchT[k] = f; this.touchB[k] = bnc ? 1 : 0; this.touchLast = f;
   }
   drawTouch(g, W) { // dots touched once glow faint blue until the window runs out
     if (!this.INF.touch || !this.moveOn() || this.frame - (this.touchLast || -1e9) > this.TWIN) return; const P = this.P, f = this.frame; g.save(); g.globalCompositeOperation = 'lighter';
-    for (let k = 0; k < P.n; k++) { if (!this.touchS[k] || this.wallT[k] > f) continue; const t = (f - this.touchT[k]) / this.TWIN; if (t >= 1) continue; this.dot(g, P.u[k] * W, P.v[k] * W, W * 0.0032, 'rgba(150,200,255,' + (0.85 * (1 - t)).toFixed(2) + ')'); }
+    for (let k = 0; k < P.n; k++) { if (!this.touchS[k] || this.wallT[k] > f) continue; const t = (f - this.touchT[k]) / this.TWIN; if (t >= 1) continue; this.dot(g, P.u[k] * W, P.v[k] * W, W * 0.0026, (this.touchB[k] ? 'rgba(255,205,150,' : 'rgba(150,200,255,') + (0.5 * (1 - t)).toFixed(2) + ')'); }
     g.restore();
   }
   railTap(u, v, pw, tid) {
@@ -1162,7 +1164,7 @@ class Component extends DCLogic {
   angBin(dx, dy) { return ((Math.floor(Math.atan2(dy, dx) / 6.2832 * 160) % 160) + 160) % 160; }
   moveFront(A, k, d, gg) { // a wave front is passing dot k; d is how far ahead of the crest k sits
     const P = this.P, fr = A.fr, f = this.frame;
-    if (this.INF.touch && d < 0.002 && A.s > 0.08 && !this.inf[k] && !this.faint(fr)) { const o = this.root(fr); this.touch(k, o.tid, o.u, o.v); }
+    if (this.INF.touch && d < 0.002 && A.s > (this.TMIN || 0.08) && !this.inf[k] && !this.faint(fr)) { const o = this.root(fr); this.touch(k, o.tid, o.u, o.v, !!fr.refl); }
     if (!fr.hard) {
       if (this.INF.arc) { // a held ring primes only what a quick tap charged
         if (fr.refl || this.faint(fr) || d > 0.002 || A.s < 0.08 || !this.elecd(k) || P.stone[k] || this.st[k] !== 0) return;
@@ -2003,7 +2005,7 @@ class Component extends DCLogic {
     g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
   }
   draw(g, W, dpr) {
-    const P = this.P, n = P.n, f = this.frame, fx2 = (x) => x.toFixed(2), FS = this.fs || [], wc = this.W_CREST, st0 = (k) => this.st[k] !== 0;
+    const P = this.P, n = P.n, f = this.frame, fx2 = (x) => x.toFixed(2), FS = this.fs || [], WL = this.WLK === undefined ? 1 : this.WLK, wc = this.W_CREST * (0.45 + 0.55 * WL), st0 = (k) => this.st[k] !== 0;
     let tension = 0, pw = null;
     if (this.press) { pw = this.power(this.press); tension = Math.min(1, pw.len / this.MAXPULL + pw.hold * 0.3); }
     const firm = this.moveOn() ? this.WEIGHT : 0;
@@ -2019,7 +2021,7 @@ class Component extends DCLogic {
     g.globalCompositeOperation = 'lighter';
     FS.forEach((A) => {
       if (A.r <= 0.005 || (this.FX && !this.FX.wave)) return;
-      const wk = this.INF.jam && A.fr.hard ? this.root(A.fr).pow : undefined, wf = wk === undefined ? 1 : 0.3 + 0.7 * wk, al = Math.min(0.22, A.s * 0.35) * wf;
+      const wk = this.INF.jam && A.fr.hard ? this.root(A.fr).pow : undefined, wf = wk === undefined ? 1 : 0.3 + 0.7 * wk, al = Math.min(0.22, A.s * 0.35) * wf * (this.WLK === undefined ? 1 : this.WLK);
       g.lineWidth = (A.fr.shock ? 3 : (A.fr.hot ? 2.2 : 1)) * (0.5 + 0.5 * wf);
       g.strokeStyle = A.fr.shock ? 'rgba(255,210,120,' + fx2(al * 2) + ')' : (A.fr.hot ? 'rgba(255,246,222,' + fx2(Math.min(0.9, al * 3.5)) + ')' : 'rgba(225,205,235,' + fx2(al) + ')');
       g.beginPath();
@@ -2057,7 +2059,7 @@ class Component extends DCLogic {
         if (A.fr.refl && !this.inSpan(A.fr, u0, v0)) continue;
         if (A.fr.block && this.blocked(A.fr, u0, v0)) continue;
         const gg = Math.exp(-x * x), s = Math.min(1.2, A.s) * (A.fr.att ? this.soaked(A.fr, dx, dy) : 1);
-        h += s * gg; const push = -x * gg * s * 0.008 * calm; ox += dx / d * push; oy += dy / d * push;
+        h += s * gg * WL; const push = -x * gg * s * 0.008 * calm * WL; ox += dx / d * push; oy += dy / d * push;
       }
       const ah = Math.tanh(h * 2.2) * 0.5;
       let x = u0 + ox, y = v0 + oy;
