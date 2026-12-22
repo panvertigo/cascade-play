@@ -59,8 +59,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <canvas id="board" role="img" aria-label="Game field. Tap to send ripples; pull and release to blast."></canvas>
 <div class="hud" id="name"></div>
 <div class="hud" id="timer">0:00</div>
-<div id="pips" aria-hidden="true" style="position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;pointer-events:none"><i></i><i></i></div>
-<div id="build">v.24 12/21/26 22:14</div>
+<div id="build">v.25 12/21/26 22:54</div>
 <button class="pill" id="gear" aria-expanded="false" aria-controls="settings">Settings</button>
 <button class="pill" id="again">New game</button>
 <button id="uibtn" aria-label="Hide or show the UI"><i></i></button>
@@ -77,119 +76,60 @@ const game = new Component(); game.asp = shape(); game.noHud = true;
 const rv = game.renderVals();
 // Every option: [group, kind, key, name, what it does]. Kinds: i = rule, f = look, r = resists, s = slider (by engine label).
 const OPTS = [
-  ['Game', 's', 'Pace', 'Pace', 'How fast the plant lives. Lower gives you more time to set things up. Ripples stay fast.'],
   ['Game', 's', 'Spread speed', 'Plant speed', 'How fast the plant grows. The main difficulty knob.'],
+  ['Game', 's', 'Pace', 'Pace', 'How fast the plant lives. Lower gives you more time.'],
   ['Game', 's', 'Lose at', 'Lose at', 'You lose when this much of the field is green. You win when none is left.'],
-  ['Game', 's', 'Gives up at', 'Gives up at', 'When only this much plant is left, the rest pops on its own. No hunting for scraps.'],
   ['Game', 's', 'Starting size', 'Starting size', 'How big the plant starts. Starts a new game.'],
-  ['Game', 's', 'Dot density', 'Dot density', 'More, smaller dots. Starts a new game.'],
-  ['Game', 's', 'Regrow', 'Regrow', 'How fast burned dots come back.'],
-  ['Game', 'i', 'line', 'Map lines', 'Current and plant follow the map\'s own lines. Rings always does.'],
-  ['Game', 'i', 'spin', 'Spin', 'Rings turn at different speeds. Rings map only.'],
-  ['Moves', 'i', 'move', 'Distinct moves', 'Tap freezes, crossing ripples freeze and wall, pull blasts. Off: the old game, where everything charges and burns.'],
-  ['Moves', 'i', 'boom', 'Crossings ignite', 'Crossing ripples freeze plant too, and walls ripen and blow up when you pull. Off: walls just bounce pulls.'],
-  ['Moves', 's', 'Crossing width', 'Crossing width', 'How wide a strip crossing ripples freeze.'],
-  ['Moves', 'i', 'ric', 'Lines bounce', 'Priming lines bounce once off walls and the screen edge.'],
-  ['Moves', 'i', 'rim', 'Tap rim', 'A tap ring touching the plant primes a few dots just outside it, so one tap does something.'],
-  ['Moves', 'i', 'clean', 'Clean pulls', 'Pulls no longer scratch the plant. Only blasts hurt it.'],
-  ['Moves', 'i', 'wfiz', 'Unripe walls go out', 'Set off a pink wall before it ripens and it just goes out, no blast.'],
-  ['Moves', 'i', 'gfence', 'Gold fence', 'Walls only count for boxing the plant in once they ripen.'],
-  ['Moves', 'i', 'surge', 'Gold surge', 'A gold blast runs on into the plant it touches, a few steps deep.'],
-  ['Moves', 'i', 'rail', 'Rails carry blasts', 'With Charge first: a blast reaching a charged rail runs along it like a fuse.'],
-  ['Moves', 'i', 'fed', 'Fed surge', 'A gold blast only runs deep into the plant if a burning line of pink fed it.'],
-  ['Moves', 'i', 'cresc', 'Burn heats up', 'A burn running along a line of pink gets hotter and brighter with each hop.'],
-  ['Moves', 'i', 'xfire', 'Crossfire', 'Two burns meeting head-on make a big burst.'],
-  ['Moves', 'i', 'lend', 'Light the end', 'A pull only sets off the first bit of pink it reaches. The burn does the rest, so hit lines at their end.'],
-  ['Moves', 'i', 'jam', 'Pulls weaken each other', 'A pull fired while another is still flying (about 1.5 s) comes out weaker. While you drag, the path it will fly turns grey and short, and the wave itself looks fainter.'],
-  ['Moves', 's', 'Chain power', 'Chain power', 'How much heat a blast passes to the next one. Lower and chains die out sooner unless they reach ripe gold.'],
-  ['Moves', 'i', 'brch', 'Lightning branches', 'A blast only sets off the few next dots that keep going its way, so chains fork like lightning instead of flooding.'],
-  ['Moves', 's', 'Branches', 'Branches', 'With Lightning branches: how many forks each blast can make.'],
-  ['Moves', 'i', 'spir', 'Golden spiral', 'Each hop must turn off straight-out from where the chain began, so burns curl into spiral arms like a sunflower.'],
-  ['Moves', 's', 'Spiral twist', 'Spiral twist', 'With Golden spiral: how hard the arms curl. 0 is straight out, 90 goes round in circles.'],
-  ['Moves', 'i', 'perc', 'Percolation', 'Each hop only passes by chance, so some chains fizzle and some burst into big lacy clusters.'],
-  ['Moves', 's', 'Spread chance', 'Spread chance', 'With Percolation: the chance each hop passes. Around 60% is the knife edge.'],
-  ['Moves', 'i', 'isq', 'Inverse square', 'Heat fades with the square of the distance from where the chain began, so each chain has a natural size.'],
-  ['Moves', 's', 'Fade distance', 'Fade distance', 'With Inverse square: how far a chain gets before it is at half heat.'],
-  ['Moves', 'i', 'shape', 'Pull shape', 'A short pull throws a wide, slow wave that dies close. A long pull throws a narrow, fast wave that reaches far.'],
-  ['Moves', 'i', 'lvl', 'Levels', 'Each win, the next plant is bigger and faster. A loss steps back a level.'],
-  ['Moves', 'i', 'esc', 'Plant speeds up', 'The plant grows faster the longer a round lasts.'],
-  ['Moves', 'i', 'bfly', 'Butterflies', 'Five slow butterflies flee the green. Tentacles hunt them, your blasts can hit them. Lose them all and you lose.'],
-  ['Moves', 'i', 'touch', 'Two touches prime', 'A tap sends a pulse far down the rails and a ring at once. Two different moves passing an empty dot at nearly the same moment prime it. Only pulls set primes off.'],
-  ['Moves', 's', 'Move speed', 'Move speed', 'With Two touches prime: how fast pulses, rings and pulls travel.'],
-  ['Moves', 's', 'Touch window', 'Touch window', 'How close together the two touches must land. Short means waves have to really cross.'],
-  ['Moves', 's', 'Pulse reach', 'Pulse reach', 'With Two touches prime: how far a tap pulse runs along the rails.'],
-  ['Moves', 'i', 'bank', 'Bank shots', 'One of the two touches has to come off a wall: a ripple or pull that bounced. Dots touched once glow blue, or orange if that touch bounced.'],
-  ['Moves', 's', 'Touch strength', 'Touch strength', 'How strong a ripple has to be to count as a touch. Higher means only fresh waves and first bounces count, so you have to place them carefully.'],
-  ['Look', 'f', 'clean', 'Clean look', 'Waves are one thin line, no aim lines, trails, streaks, sparks or flashes. Off brings them back.'],
-  ['Look', 's', 'Wave look', 'Wave look', 'How bright and wide ripples look. Does not change what they do.'],
-  ['Moves', 'i', 'arc', 'Charge first', 'Quick tap sends a short pulse down the rails; they stay charged about a second. Keep your finger still 0.4 s and a ring fires by itself, and keeps firing while you hold. Drag and it is a pull. A ring primes only where it crosses a charged rail.'],
-  ['Moves', 's', 'Ring repeat', 'Ring repeat', 'With Charge first: how often a held finger fires another ring.'],
-  ['Moves', 's', 'Charge lasts', 'Charge lasts', 'With Charge first: how long a rail stays charged after a tap.'],
-  ['Moves', 'i', 'out', 'Prime outside', 'Crossings prime only empty dots, never the plant. A blast primes the plant it touches, ready for your next pull. Off: crossings prime the plant too.'],
-  ['Moves', 'i', 'stage', 'Three stages', 'Every wave, echoes too, travels, leaves primed plant behind, and the next pull blows it up. Pulls leave a thin trail. Off: only taps prime.'],
-  ['Moves', 'i', 'rev', 'Waves revive', 'A wave gets some strength back when it primes something, and again when it sets something off. Echoes too.'],
-  ['Moves', 'i', 'gold', 'Gold rush', 'Gold blasts chain much further. Pull too early and it only fizzles.'],
-  ['Moves', 'i', 'fuse', 'Long fuse', 'The further a blast burns along frozen plant, the bigger the burst at its end. Bounced lines count double.'],
-  ['Moves', 'i', 'grab', 'Catch the surge', 'Freeze a tentacle while it shoots out and the whole arm freezes. Blow it up and the blast runs into the body.'],
-  ['Moves', 'i', 'lim', 'Limited moves', 'You hold two moves that come back over time. Off: tap and pull as much as you like.'],
-  ['Moves', 'i', 'feed', 'Rushing feeds it', 'Move with none left and it is weak, and the plant grows toward your finger.'],
+  ['Game', 'i', 'lvl', 'Levels', 'Each win, the next plant is bigger and grows faster. A loss steps back.'],
+  ['Game', 'i', 'esc', 'Plant speeds up', 'The longer a game runs, the faster the plant grows.'],
+  ['Game', 'i', 'bfly', 'Butterflies', 'Butterflies wander the field. Green eats them, so do your blasts. Lose them all and you lose.'],
+  ['Moves', 's', 'Touch strength', 'Touch strength', 'How strong a wave front has to be to count as a touch. Higher: only fresh waves count, so a lone tap primes nothing. Lower: even a tap and its own bounce prime.'],
+  ['Moves', 's', 'Touch window', 'Touch window', 'How close together two touches must land to prime a dot.'],
+  ['Moves', 's', 'Move speed', 'Move speed', 'How fast rings, pulses and pulls travel. Primes last longer to match.'],
+  ['Moves', 's', 'Pulse reach', 'Pulse reach', 'How far a tap pulse runs along the rails.'],
+  ['Moves', 's', 'Freeze lasts', 'Prime lasts', 'How long a prime stays (at normal move speed).'],
+  ['Moves', 's', 'Ripen peak', 'Ripen time', 'How long a prime takes to turn gold. Pink ones just go out when a pull hits them.'],
+  ['Moves', 's', 'Max primes', 'Max primes', 'How many primes can exist at once (times dot density). Fewer means you have to place them where they count.'],
+  ['Moves', 'i', 'jam', 'Pulls weaken each other', 'A pull fired while another is still flying comes out weaker and fainter.'],
+  ['Moves', 'i', 'shape', 'Pull shape', 'Short pull: wide, slow, short wave. Long pull: narrow, fast, far.'],
   ['Moves', 'i', 'slow', 'Slow-mo pull', 'Time slows while you hold a pull.'],
-  ['Moves', 's', 'Slow speed', 'Slow-mo speed', 'How fast time runs while you pull. Lower is slower.'],
-  ['Moves', 's', 'Freeze lasts', 'Prime lasts', 'How long anything you freeze stays charged, plant and walls alike.'],
-  ['Moves', 's', 'Ripen peak', 'Ripen peak', 'How far through the prime it is at its most explosive.'],
-  ['Moves', 's', 'Tap rest', 'Move rest', 'You hold two moves, taps or pulls. Each takes this long to come back.'],
-  ['Moves', 's', 'Stray sparks', 'Stray sparks', 'Sparks a gold pull throws ahead. They freeze small patches for your next pull.'],
-  ['Moves', 's', 'Wall lasts', 'Wall lasts', 'Only with Crossings ignite off: how long a plain wall stands.'],
-  ['Moves', 's', 'Conduction', 'Line current', 'How far a tap runs along the lines.'],
-  ['Moves', 's', 'Burn size', 'Blast size', 'How far each explosion reaches.'],
-  ['Moves', 's', 'Wave speed', 'Wave speed', 'How fast ripples move.'],
-  ['Plant', 's', 'Weight', 'Weight', 'Solid field and plant. Only wounds, shooting tentacles and what you tug are soft. Off: the old watery feel.'],
-  ['Plant', 's', 'Mood', 'Mood', 'Sleepy is big and slow. Quick is thin and restless. Shy curls up when hurt, and then lines bounce off it. Starts a new game.'],
-  ['Plant', 's', 'Soak', 'Soak', 'How fast ripples fade inside green. Primed plant lets them through.'],
-  ['Plant', 's', 'Drift', 'Drift', 'The plant wanders by itself. Blasts shove it, pulls drag it, primed bits pin it.'],
-  ['Plant', 's', 'Jelly', 'Jelly', 'How soft the plant is. Ripples shove it, pulls stretch it toward your hand, ice goes stiff.'],
-  ['Plant', 's', 'Toughness', 'Toughness', 'How hard plant resists the current: more bouncing off, slower drilling.'],
-  ['Plant', 's', 'Scar lasts', 'Scar lasts', 'After a dot burns, how long plant can\'t regrow there.'],
-  ['Plant', 'i', 'hurt', 'Flinch', 'Hurt plant recoils, wilts and crawls away.'],
-  ['Plant', 'i', 'grow', 'Sprout', 'Hit it and a small shoot grows somewhere else.'],
-  ['Plant', 'i', 'frag', 'Splitting', 'Small cut-off pieces wither and die.'],
-  ['Plant', 'i', 'enc', 'Enclose', 'Seal plant into a small pocket and it dies.'],
-  ['Look', 'f', 'charge', 'Freeze colors', 'Frozen plant goes violet, pink, orange, then gold when it is ripe.'],
-  ['Look', 'f', 'glow', 'Pull glow', 'Glow under your finger shows how ripe the frozen plant ahead is. Gold: let go.'],
-  ['Look', 'f', 'meet', 'Crossing line', 'While your finger is down, shows where this ripple will cross the last one. Bright parts are on the plant.'],
-  ['Look', 'f', 'crk', 'Blast cracks', 'Dark cracks flash out from big blasts.'],
-  ['Look', 'f', 'pips', 'Move dots', 'Two small dots at the bottom show how many moves you have ready.'],
+  ['Moves', 's', 'Slow speed', 'Slow-mo speed', 'How slow time runs while you pull.'],
+  ['Chains', 's', 'Chain power', 'Chain power', 'How much heat a blast hands to the next. Lower and chains die sooner unless they reach gold.'],
+  ['Chains', 's', 'Burn size', 'Blast size', 'How far each blast reaches.'],
+  ['Chains', 'i', 'brch', 'Lightning branches', 'A blast only lights the few next dots that keep going its way, so chains fork like lightning.'],
+  ['Chains', 's', 'Branches', 'Branches', 'With Lightning branches: forks per blast.'],
+  ['Chains', 'i', 'spir', 'Golden spiral', 'Each hop turns off straight-out from where the chain began, so chains curl into spiral arms.'],
+  ['Chains', 's', 'Spiral twist', 'Spiral twist', 'With Golden spiral: how hard the arms curl.'],
+  ['Chains', 'i', 'perc', 'Percolation', 'Each hop passes only by chance: some chains fizzle, some burst into lacy clusters.'],
+  ['Chains', 's', 'Spread chance', 'Spread chance', 'With Percolation: the chance each hop passes.'],
+  ['Chains', 'i', 'isq', 'Inverse square', 'Heat fades with distance from where the chain began, so each chain has a natural size.'],
+  ['Chains', 's', 'Fade distance', 'Fade distance', 'With Inverse square: how far a chain gets before half heat.'],
+  ['Look', 'f', 'clean', 'Clean look', 'Waves are one thin line; no streaks, flashes or cracks.'],
+  ['Look', 's', 'Wave look', 'Wave look', 'How bright and wide waves look. Does not change what they do.'],
+  ['Look', 'f', 'wave', 'Wave line', 'Draws each wave as a line (always on in Clean look).'],
+  ['Look', 'f', 'glow', 'Pull glow', 'Glow under your finger shows how ripe the primes ahead are. Gold: let go.'],
+  ['Look', 'f', 'charge', 'Prime colors', 'Primed plant goes violet, pink, orange, then gold when ripe.'],
+  ['Look', 'f', 'burn', 'Burn flash', 'The orange flash when a dot burns.'],
   ['Look', 'f', 'die', 'Death flash', 'Blue flash when plant dies.'],
-  ['Look', 'f', 'zap', 'Streaks', 'Blue-purple bolts through the plant on some kills.'],
-  ['Look', 'f', 'rim', 'Plant outline', 'The old neon edge.'],
-  ['Look', 'f', 'trail', 'Crossing trails', 'Faint dots where ripples cross.'],
-  ['Look', 'f', 'wave', 'Wave line', 'Draws each ripple as a thin line.'],
   ['Look', 'f', 'light', 'Hole light', 'Glow through burned holes.'],
-  ['More', 's', 'Prime lasts', 'Old prime time', 'Old game only: how long dots hold a charge.'],
-  ['More', 'f', 'burn', 'Burn flash', 'Old game only: the orange burn.'],
-  ['More', 'i', 'res', 'Resistance', 'Old game only: survivors toughen against the move that hit them.'],
-  ['More', 'i', 'col', 'Resist colors', 'Old game only: shows what it resists.'],
-  ['More', 'i', 'cp', 'Counter-pulse', 'Old game only: kills send out a ring that drains charge.'],
-  ['More', 'i', 'pick', 'Grab ripples', 'Start a pull on a passing ripple and it folds into your pull.'],
-  ['More', 'i', 'spore', 'Spores', 'Big kills scatter seeds that start new plants.'],
-  ['More', 'r', 0, 'Resists taps', 'Which moves resistance can learn.'],
-  ['More', 'r', 1, 'Resists pulls', 'Which moves resistance can learn.'],
-  ['More', 'r', 2, 'Resists crossings', 'Which moves resistance can learn.'],
-  ['More', 'r', 3, 'Resists current', 'Which moves resistance can learn.'],
+  ['Look', 'f', 'rim', 'Plant outline', 'A neon edge round the plant.'],
+  ['Look', 'f', 'zap', 'Streaks', 'Bolts through the plant on some kills (off in Clean look).'],
+  ['Look', 'f', 'crk', 'Blast cracks', 'Dark cracks from big blasts (off in Clean look).'],
+  ['Plant', 's', 'Toughness', 'Toughness', 'How hard the plant is to hurt.'],
+  ['Plant', 's', 'Mood', 'Mood', 'The plant\'s personality. Starts a new game.'],
+  ['Plant', 's', 'Weight', 'Weight', 'How solid big blasts feel: a tiny pause and a crack.'],
+  ['Plant', 's', 'Jelly', 'Jelly', 'How much the plant wobbles when hit.'],
+  ['Plant', 's', 'Drift', 'Drift', 'How much the plant slides around.'],
+  ['Plant', 's', 'Soak', 'Soak', 'How much the plant soaks up waves passing through it.'],
+  ['Plant', 's', 'Scar lasts', 'Scar lasts', 'How long burned ground stays bare before green can take it.'],
+  ['Plant', 's', 'Regrow', 'Regrow', 'How fast burned dots come back.'],
+  ['Plant', 's', 'Gives up at', 'Gives up at', 'When this little plant is left, the rest pops on its own.'],
+  ['Plant', 's', 'Wave speed', 'Wave speed', 'Base speed of all waves.'],
+  ['Plant', 's', 'Dot density', 'Dot density', 'How many dots. Starts a new game.'],
 ];
 const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 const menu = $('settings'), refresh = [];
-// The short list up front; everything else waits in Old stuff.
-const LAY = {
-  Game: ['Game:Spread speed', 'Game:Pace', 'Game:Lose at', 'Game:Starting size', 'Moves:lvl', 'Moves:esc', 'Moves:bfly'],
-  Moves: ['Moves:touch', 'Moves:bank', 'Moves:Touch strength', 'Moves:Touch window', 'Moves:Move speed', 'Moves:Pulse reach', 'Moves:Freeze lasts', 'Moves:Ripen peak', 'Moves:jam', 'Moves:shape', 'Moves:slow', 'Moves:Slow speed'],
-  Chains: ['Moves:Chain power', 'Moves:Burn size', 'Moves:brch', 'Moves:Branches', 'Moves:spir', 'Moves:Spiral twist', 'Moves:perc', 'Moves:Spread chance', 'Moves:isq', 'Moves:Fade distance'],
-  Look: ['Look:clean', 'Look:Wave look', 'Look:wave', 'Look:glow', 'Look:charge'],
-};
-const used = new Set(), ROWS = [];
-for (const p in LAY) for (const id of LAY[p]) { const r = OPTS.find((o) => o[0] + ':' + o[2] === id); if (r) { used.add(r); ROWS.push([p].concat(r.slice(1))); } }
-for (const r of OPTS) if (!used.has(r)) ROWS.push(['Old'].concat(r.slice(1), r[0]));
-const PAGES = ['Game', 'Moves', 'Chains', 'Look', 'Old'], page = {}, tab = {}, tabs = el('div', { className: 'row tabs' }); tabs.setAttribute('role', 'tablist'); menu.append(tabs);
+const PAGES = ['Game', 'Moves', 'Chains', 'Look', 'Plant'], page = {}, tab = {}, tabs = el('div', { className: 'row tabs' }); tabs.setAttribute('role', 'tablist'); menu.append(tabs);
 const openPage = (p) => { for (const q of PAGES) { page[q].hidden = q !== p; tab[q].setAttribute('aria-selected', q === p); } menu.scrollTop = 0; };
 for (const p of PAGES) { page[p] = el('div', { hidden: true }); page[p].setAttribute('role', 'tabpanel'); page[p].setAttribute('aria-label', p); tab[p] = el('button', { textContent: p, onclick: () => openPage(p) }); tab[p].setAttribute('role', 'tab'); tabs.append(tab[p]); menu.append(page[p]); }
 openPage('Game');
@@ -197,9 +137,9 @@ const maps = el('select', { onchange: () => { game.setL[maps.selectedIndex](); }
 refresh.push(() => { maps.selectedIndex = Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings')); });
 const greens = el('select', { onchange: () => { game.GREEN = greens.selectedIndex; } }, ...game.GREENS.map((q) => el('option', { textContent: q.name }))); greens.setAttribute('aria-label', 'Plant color'); page.Look.append(greens);
 refresh.push(() => { greens.selectedIndex = game.GREEN; });
-for (const [g, kind, key, name, info, was] of ROWS) {
+for (const [g, kind, key, name, info] of OPTS) {
   const box = page[g];
-  const hint = el('p', { textContent: info, hidden: true }), label = el('button', { className: 'nm', textContent: was ? was + ': ' + name : name, onclick: () => { hint.hidden = !hint.hidden; } });
+  const hint = el('p', { textContent: info, hidden: true }), label = el('button', { className: 'nm', textContent: name, onclick: () => { hint.hidden = !hint.hidden; } });
   if (kind === 's') {
     const S = game.SL.find((q) => q.label === key), val = el('b'), inp = el('input', { type: 'range', min: S.min, max: S.max, step: S.step }); inp.setAttribute('aria-label', name);
     const show = () => { inp.value = S.get(); val.textContent = S.fmt(+S.get().toFixed(2)); };
@@ -207,7 +147,7 @@ for (const [g, kind, key, name, info, was] of ROWS) {
     inp.oninput = () => { if (key === 'Dot density' || key === 'Starting size' || key === 'Mood') val.textContent = S.fmt(+inp.value); else { S.set(+inp.value); show(); } }; inp.onchange = () => { S.set(+inp.value); show(); };
     refresh.push(show); box.append(el('div', { className: 'sl' }, label, val), hint, inp);
   } else {
-    const get = () => !!(kind === 'i' ? game.INF[key] : kind === 'f' ? game.FX[key] : game.RT[key]), flip = kind === 'i' ? game.setI[game.INFK.indexOf(key)] : kind === 'f' ? game.setFX[game.FXK.indexOf(key)] : game.setR[key];
+    const get = () => !!(kind === 'i' ? game.INF[key] : game.FX[key]), flip = kind === 'i' ? game.setI[game.INFK.indexOf(key)] : game.setFX[game.FXK.indexOf(key)];
     const on = el('button', { textContent: 'on', onclick: () => { if (!get()) flip(); } }), off = el('button', { textContent: 'off', onclick: () => { if (get()) flip(); } });
     refresh.push(() => { on.setAttribute('aria-pressed', get()); off.setAttribute('aria-pressed', !get()); });
     on.setAttribute('aria-label', name + ' on'); off.setAttribute('aria-label', name + ' off');
@@ -231,7 +171,6 @@ const hud = () => {
   const end = Math.max(game.done, game.lost), t = game.tStart < 0 ? 0 : (end >= 0 ? end : game.frame) - game.tStart;
   $('name').textContent = game.MAPN[Math.max(0, game.LAYOUTS.indexOf(game.layout || 'rings'))] + (game.md && game.md.name ? ' · ' + game.md.name : '') + (game.INF && game.INF.lvl ? ' · Level ' + (game.lvl || 1) : '') + ' · ' + game.taps + (game.taps === 1 ? ' move' : ' moves');
   $('timer').textContent = clock(t);
-  const left = game.tapsLeft ? game.tapsLeft() : 2; $('pips').style.visibility = game.FX && game.FX.pips && game.INF.move && game.INF.lim ? '' : 'hidden'; [...$('pips').children].forEach((d, i) => { const x = Math.max(0, Math.min(1, left - i)); d.style.cssText = 'width:8px;height:8px;border-radius:50%;background:#ffd9ec;opacity:' + (x >= 1 ? 0.9 : 0.12 + 0.3 * x) + ';transform:scale(' + (0.5 + 0.5 * x) + ')'; });
   const m = $('msg'), show = end >= 0 && game.frame - end > 80; if (show && m.hidden) m.innerHTML = '<b>' + (game.done >= 0 ? 'Cured' : 'Overgrown') + '</b><br>' + clock(t) + ' · ' + game.taps + ' moves<br><small>Tap to go again</small>'; m.hidden = !show;
 };
 rv.setCanvas($('board')); window.__sync(); hud(); setInterval(hud, 100);
